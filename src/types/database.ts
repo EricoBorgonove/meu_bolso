@@ -1,12 +1,19 @@
 /**
- * Tipagens alinhadas ao schema Supabase (PostgreSQL + RLS por auth.uid()).
- * Fonte de verdade do DDL: `supabase/migrations/`. Para tipos gerados pela CLI após
- * `npm run db:start` + `npm run db:reset`: `npm run db:types` → `src/types/supabase.gen.ts`.
+ * Tipagens alinhadas ao schema Supabase (PostgreSQL).
+ * Acesso no app: apenas service role no servidor + filtro por `user_id` da sessão.
+ * Contas: tabela `app_users` (sem Supabase Auth).
  */
 
 export type TransactionType = "income" | "expense";
 
 export type CategoryType = "income" | "expense";
+
+export interface AppUserRow {
+  id: string;
+  email: string;
+  password_hash: string;
+  created_at: string;
+}
 
 export interface CategoryRow {
   id: string;
@@ -47,13 +54,20 @@ export interface BudgetWithCategory extends BudgetRow {
   categories: Pick<CategoryRow, "id" | "name" | "color" | "type"> | null;
 }
 
-/**
- * Formato esperado pelo cliente tipado do Supabase (Database genérico).
- * Útil para autocomplete em .insert() / .update() quando o projeto crescer.
- */
 export interface Database {
   public: {
     Tables: {
+      app_users: {
+        Row: AppUserRow;
+        Insert: {
+          email: string;
+          password_hash: string;
+          id?: string;
+          created_at?: string;
+        };
+        Update: Partial<{ email: string; password_hash: string }>;
+        Relationships: [];
+      };
       categories: {
         Row: CategoryRow;
         Insert: Omit<CategoryRow, "id" | "created_at"> & {
@@ -82,9 +96,17 @@ export interface Database {
         Relationships: [];
       };
     };
-    Views: Record<string, never>;
-    Functions: Record<string, never>;
-    Enums: Record<string, never>;
-    CompositeTypes: Record<string, never>;
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      [_ in never]: never;
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
   };
 }

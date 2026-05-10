@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import type { BudgetWithCategory, TransactionRow } from "@/types/database";
 import { endOfMonthDate, monthKeyFromDate, startOfMonthDate, toISODate } from "@/lib/dates";
 import { formatCurrencyBRL, formatMonthLabelPt } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
+import { requireSession } from "@/lib/auth/session";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -10,7 +11,8 @@ export const metadata: Metadata = {
 };
 
 export default async function OrcamentosPage() {
-  const supabase = await createClient();
+  const { userId } = await requireSession();
+  const supabase = createAdminClient();
   const now = new Date();
   const monthKey = monthKeyFromDate(now);
   const start = toISODate(startOfMonthDate(now));
@@ -29,6 +31,7 @@ export default async function OrcamentosPage() {
       categories ( id, name, color, type )
     `,
     )
+    .eq("user_id", userId)
     .eq("month", monthKey);
 
   const budgets = (budgetRows ?? []) as unknown as BudgetWithCategory[];
@@ -43,6 +46,7 @@ export default async function OrcamentosPage() {
     const { data: tx } = await supabase
       .from("transactions")
       .select("category_id, amount, type, date")
+      .eq("user_id", userId)
       .eq("type", "expense")
       .gte("date", start)
       .lte("date", end)

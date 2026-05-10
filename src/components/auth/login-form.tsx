@@ -1,37 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
+import { loginAction, type AuthFormState } from "@/app/auth/actions";
 
 export function LoginForm() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setMessage(null);
-    setLoading(true);
-    try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        setMessage(error.message);
-        setLoading(false);
-        return;
-      }
-      window.location.href = "/dashboard";
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Erro ao entrar.");
-      setLoading(false);
-    }
-  }
+  const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
+    loginAction,
+    null,
+  );
 
   return (
     <form
-      onSubmit={onSubmit}
+      action={formAction}
       className="space-y-4 rounded-2xl border border-emerald-100/80 bg-white/95 p-6 shadow-sm backdrop-blur"
     >
       <div className="space-y-1">
@@ -44,8 +25,6 @@ export function LoginForm() {
           type="email"
           autoComplete="email"
           required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
           className="w-full rounded-xl border border-emerald-100 bg-white px-3 py-2.5 text-sm outline-none ring-emerald-500/30 focus:ring-2"
         />
       </div>
@@ -59,22 +38,20 @@ export function LoginForm() {
           type="password"
           autoComplete="current-password"
           required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
           className="w-full rounded-xl border border-emerald-100 bg-white px-3 py-2.5 text-sm outline-none ring-emerald-500/30 focus:ring-2"
         />
       </div>
-      {message ? (
+      {state?.error ? (
         <p className="text-sm text-red-600" role="alert">
-          {message}
+          {state.error}
         </p>
       ) : null}
       <button
         type="submit"
-        disabled={loading}
+        disabled={pending}
         className="flex w-full items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-70"
       >
-        {loading ? "Entrando…" : "Entrar"}
+        {pending ? "Entrando…" : "Entrar"}
       </button>
       <p className="text-center text-xs text-slate-600">
         Novo por aqui?{" "}

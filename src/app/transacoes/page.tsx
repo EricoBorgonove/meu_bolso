@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import type { TransactionWithCategory } from "@/types/database";
 import { formatCurrencyBRL } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
+import { requireSession } from "@/lib/auth/session";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = {
   title: "Transações",
 };
 
 export default async function TransacoesPage() {
-  const supabase = await createClient();
+  const { userId } = await requireSession();
+  const supabase = createAdminClient();
 
   const { data, error } = await supabase
     .from("transactions")
@@ -25,6 +27,7 @@ export default async function TransacoesPage() {
       categories ( id, name, color, type )
     `,
     )
+    .eq("user_id", userId)
     .order("date", { ascending: false })
     .limit(50);
 

@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/login-form";
-import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "Entrar",
@@ -13,22 +11,15 @@ interface LoginPageProps {
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (user) {
-    redirect("/dashboard");
-  }
-
   const { error: errorParam } = await searchParams;
   const callbackError =
     errorParam === "auth"
-      ? "Link inválido ou expirado. Peça um novo e-mail de confirmação."
-      : errorParam
-        ? decodeURIComponent(errorParam)
-        : null;
+      ? "Sessão inválida. Entre novamente."
+      : errorParam === "config"
+        ? "Servidor sem configuração (SESSION_SECRET ou variáveis do banco). Contate o suporte."
+        : errorParam
+          ? decodeURIComponent(errorParam)
+          : null;
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-emerald-50 via-white to-slate-50 px-4 py-12">

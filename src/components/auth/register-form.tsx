@@ -1,69 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
+import { registerAction, type AuthFormState } from "@/app/auth/actions";
 
 const MIN_PASSWORD = 8;
 
 export function RegisterForm() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setMessage(null);
-    setSuccess(null);
-
-    if (password.length < MIN_PASSWORD) {
-      setMessage(`A senha deve ter pelo menos ${MIN_PASSWORD} caracteres.`);
-      return;
-    }
-    if (password !== confirm) {
-      setMessage("As senhas não coincidem.");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const supabase = createClient();
-      const origin = window.location.origin;
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: `${origin}/auth/callback?next=/dashboard`,
-        },
-      });
-
-      if (error) {
-        setMessage(error.message);
-        setLoading(false);
-        return;
-      }
-
-      if (data.session) {
-        window.location.href = "/dashboard";
-        return;
-      }
-
-      setSuccess(
-        "Conta criada. Se o projeto exige confirmação de e-mail, abra o link que enviamos antes de entrar.",
-      );
-      setLoading(false);
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Erro ao cadastrar.");
-      setLoading(false);
-    }
-  }
+  const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
+    registerAction,
+    null,
+  );
 
   return (
     <form
-      onSubmit={onSubmit}
+      action={formAction}
       className="space-y-4 rounded-2xl border border-emerald-100/80 bg-white/95 p-6 shadow-sm backdrop-blur"
     >
       <div className="space-y-1">
@@ -76,8 +27,6 @@ export function RegisterForm() {
           type="email"
           autoComplete="email"
           required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
           className="w-full rounded-xl border border-emerald-100 bg-white px-3 py-2.5 text-sm outline-none ring-emerald-500/30 focus:ring-2"
         />
       </div>
@@ -92,8 +41,6 @@ export function RegisterForm() {
           autoComplete="new-password"
           required
           minLength={MIN_PASSWORD}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
           className="w-full rounded-xl border border-emerald-100 bg-white px-3 py-2.5 text-sm outline-none ring-emerald-500/30 focus:ring-2"
         />
       </div>
@@ -108,27 +55,20 @@ export function RegisterForm() {
           autoComplete="new-password"
           required
           minLength={MIN_PASSWORD}
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
           className="w-full rounded-xl border border-emerald-100 bg-white px-3 py-2.5 text-sm outline-none ring-emerald-500/30 focus:ring-2"
         />
       </div>
-      {message ? (
+      {state?.error ? (
         <p className="text-sm text-red-600" role="alert">
-          {message}
-        </p>
-      ) : null}
-      {success ? (
-        <p className="text-sm text-emerald-800" role="status">
-          {success}
+          {state.error}
         </p>
       ) : null}
       <button
         type="submit"
-        disabled={loading}
+        disabled={pending}
         className="flex w-full items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-70"
       >
-        {loading ? "Criando conta…" : "Criar conta"}
+        {pending ? "Criando conta…" : "Criar conta"}
       </button>
       <p className="text-center text-xs text-slate-600">
         Já tem conta?{" "}

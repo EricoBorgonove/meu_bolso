@@ -9,7 +9,8 @@ import {
   toISODate,
 } from "@/lib/dates";
 import { formatCurrencyBRL, formatMonthLabelPt } from "@/lib/format";
-import { createClient } from "@/lib/supabase/server";
+import { requireSession } from "@/lib/auth/session";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { ArrowDownRight, ArrowUpRight, Scale, TrendingUp } from "lucide-react";
 
 function aggregateByMonth(
@@ -69,7 +70,8 @@ function categoryExpenseBreakdown(
 }
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
+  const { userId } = await requireSession();
+  const supabase = createAdminClient();
   const now = new Date();
   const currentMonthKey = monthKeyFromDate(now);
   const rangeStart = startOfMonthMonthsAgo(5, now);
@@ -101,13 +103,17 @@ export default async function DashboardPage() {
       )
     `,
     )
+    .eq("user_id", userId)
     .gte("date", toISODate(rangeStart))
     .lte("date", toISODate(rangeEnd))
     .order("date", { ascending: false });
 
   const transactions = (txData ?? []) as unknown as TransactionWithCategory[];
 
-  const { data: allTimeTx } = await supabase.from("transactions").select("amount, type");
+  const { data: allTimeTx } = await supabase
+    .from("transactions")
+    .select("amount, type")
+    .eq("user_id", userId);
 
   const allTimeRows = (allTimeTx ?? []) as Pick<TransactionRow, "amount" | "type">[];
 

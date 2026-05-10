@@ -1,46 +1,42 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import type { Database } from "@/types/database";
+import {
+  SESSION_COOKIE_NAME,
+  getSessionSecretBytes,
+  verifySessionToken,
+} from "@/lib/auth/session";
 
-/**
- * Mantém a sessão do Supabase Auth sincronizada (refresh de tokens em cookies).
- *
- * Depende das mesmas variáveis públicas do Supabase documentadas em `src/lib/supabase/client.ts`.
- */
+const protectedPrefixes = ["/dashboard", "/transacoes", "/orcamentos", "/cartoes"] as const;
+
 export async function middleware(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({
-    request,
-  });
+  const { pathname } = request.nextUrl;
+  const secret = getSessionSecretBytes();
+  const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const isProtected = protectedPrefixes.some((p) => pathname.startsWith(p));
+  const isAuthPage =
+    pathname.startsWith("/auth/login") || pathname.startsWith("/auth/register");
 
-  if (!url || !anonKey) {
-    return supabaseResponse;
+  if (isProtected) {
+    if (!secret) {
+      return NextResponse.redirect(new URL("/auth/login?error=config", request.url));
+    }
+    if (!token) {
+      return NextResponse.redirect(new URL("/auth/login", request.url));
+    }
+    const session = await verifySessionToken(token, secret);
+    if (!session) {
+      return NextResponse.redirect(new URL("/auth/login", request.url));
+    }
   }
 
-  const supabase = createServerClient<Database>(url, anonKey, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) => {
-          request.cookies.set(name, value);
-        });
-        supabaseResponse = NextResponse.next({
-          request,
-        });
-        cookiesToSet.forEach(({ name, value, options }) => {
-          supabaseResponse.cookies.set(name, value, options);
-        });
-      },
-    },
-  });
+  if (isAuthPage && token && secret) {
+    const session = await verifySessionToken(token, secret);
+    if (session) {
+      return NextResponse.redirect(new URL("/dashboard", request.url));
+    }
+  }
 
-  await supabase.auth.getUser();
-
-  return supabaseResponse;
+  return NextResponse.next();
 }
 
 export const config = {
