@@ -32,6 +32,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.local.example
+
+# gerado por `npm run db:types` (opcional)
+src/types/supabase.gen.ts
 
 # vercel
 .vercel
