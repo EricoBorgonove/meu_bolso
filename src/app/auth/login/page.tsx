@@ -8,7 +8,11 @@ export const metadata: Metadata = {
   title: "Entrar",
 };
 
-export default async function LoginPage() {
+interface LoginPageProps {
+  searchParams: Promise<{ error?: string }>;
+}
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -17,6 +21,14 @@ export default async function LoginPage() {
   if (user) {
     redirect("/dashboard");
   }
+
+  const { error: errorParam } = await searchParams;
+  const callbackError =
+    errorParam === "auth"
+      ? "Link inválido ou expirado. Peça um novo e-mail de confirmação."
+      : errorParam
+        ? decodeURIComponent(errorParam)
+        : null;
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-emerald-50 via-white to-slate-50 px-4 py-12">
@@ -27,9 +39,17 @@ export default async function LoginPage() {
           </span>
           <span className="text-lg font-semibold text-emerald-950">Meu Bolso</span>
         </Link>
-        <p className="mt-2 text-sm text-slate-600">Acesse com sua conta Supabase Auth</p>
+        <p className="mt-2 text-sm text-slate-600">Entre com e-mail e senha da sua conta</p>
       </div>
-      <div className="w-full max-w-md">
+      <div className="w-full max-w-md space-y-3">
+        {callbackError ? (
+          <p
+            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center text-sm text-red-800"
+            role="alert"
+          >
+            {callbackError}
+          </p>
+        ) : null}
         <LoginForm />
       </div>
     </div>

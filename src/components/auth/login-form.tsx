@@ -76,15 +76,11 @@ export function LoginForm() {
       >
         {loading ? "Entrando…" : "Entrar"}
       </button>
-      <p className="text-center text-xs text-slate-500">
-        Crie usuários no Supabase Auth (Dashboard → Authentication) ou via fluxo de cadastro que
-        você adicionar depois.
-      </p>
-      <p className="text-center text-xs">
-        <Link href="/dashboard" className="font-medium text-emerald-700 hover:underline">
-          Ir ao painel
-        </Link>{" "}
-        (requer sessão ativa)
+      <p className="text-center text-xs text-slate-600">
+        Novo por aqui?{" "}
+        <Link href="/auth/register" className="font-medium text-emerald-700 hover:underline">
+          Criar conta grátis
+        </Link>
       </p>
     </form>
   );
