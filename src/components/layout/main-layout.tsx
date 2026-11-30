@@ -1,13 +1,8 @@
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth/session";
+import { getPrivateData } from "@/lib/api";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 
 export async function MainLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
-
-  if (!session) {
-    redirect("/auth/login");
-  }
+  const session = await getPrivateData<{ email: string }>("/v1/auth/session");
 
   return (
     <div className="flex min-h-screen bg-gradient-to-b from-emerald-50/80 via-white to-slate-50 text-slate-900">

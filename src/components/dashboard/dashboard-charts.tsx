@@ -26,9 +26,9 @@ export function DashboardCharts({ monthlyBars, categoryExpenses }: DashboardChar
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="rounded-2xl border border-emerald-100/80 bg-white/90 p-5 shadow-sm backdrop-blur">
         <h2 className="text-base font-semibold text-emerald-950">Receitas × despesas</h2>
-        <p className="mt-1 text-sm text-slate-500">Últimos meses (dados do Supabase)</p>
+        <p className="mt-1 text-sm text-slate-500">Últimos seis meses</p>
         <div className="mt-4 h-72 w-full min-w-0">
-          {monthlyBars.length === 0 ? (
+          {monthlyBars.every(({ receitas, despesas }) => receitas === 0 && despesas === 0) ? (
             <p className="flex h-full items-center justify-center text-sm text-slate-500">
               Sem lançamentos no período. Registre transações para ver o gráfico.
             </p>
@@ -89,7 +89,7 @@ export function DashboardCharts({ monthlyBars, categoryExpenses }: DashboardChar
                   }
                 >
                   {categoryExpenses.map((entry) => (
-                    <Cell key={entry.name} fill={entry.color} stroke="#fff" strokeWidth={1} />
+                    <Cell key={JSON.stringify([entry.name, entry.color])} fill={entry.color} stroke="#fff" strokeWidth={1} />
                   ))}
                 </Pie>
                 <Tooltip

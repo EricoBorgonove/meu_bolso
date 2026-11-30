@@ -1,51 +1,23 @@
 import type { Metadata } from "next";
-import type { TransactionWithCategory } from "@/types/database";
+import type { Transaction } from "@/types/finance";
 import { formatCurrencyBRL } from "@/lib/format";
-import { requireSession } from "@/lib/auth/session";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getPrivateData } from "@/lib/api";
 
 export const metadata: Metadata = {
   title: "Transações",
 };
 
 export default async function TransacoesPage() {
-  const { userId } = await requireSession();
-  const supabase = createAdminClient();
-
-  const { data, error } = await supabase
-    .from("transactions")
-    .select(
-      `
-      id,
-      user_id,
-      category_id,
-      amount,
-      description,
-      date,
-      type,
-      created_at,
-      categories ( id, name, color, type )
-    `,
-    )
-    .eq("user_id", userId)
-    .order("date", { ascending: false })
-    .limit(50);
-
-  const rows = (data ?? []) as unknown as TransactionWithCategory[];
+  const rows = await getPrivateData<Transaction[]>("/v1/transactions");
 
   return (
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-bold text-emerald-950">Transações</h1>
-        <p className="text-slate-600">Últimos lançamentos lidos do Supabase.</p>
-        {error ? (
-          <p className="mt-2 text-sm text-red-600" role="alert">
-            {error.message}
-          </p>
-        ) : null}
+        <p className="text-slate-600">Últimos lançamentos da sua conta.</p>
       </header>
 
-      <div className="overflow-hidden rounded-2xl border border-emerald-100/80 bg-white/90 shadow-sm backdrop-blur">
+      <div className="overflow-x-auto rounded-2xl border border-emerald-100/80 bg-white/90 shadow-sm backdrop-blur">
         <table className="min-w-full divide-y divide-emerald-100 text-sm">
           <thead className="bg-emerald-50/80 text-left text-xs font-semibold uppercase tracking-wide text-emerald-900">
             <tr>
@@ -60,7 +32,7 @@ export default async function TransacoesPage() {
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-4 py-10 text-center text-slate-500">
-                  Nenhuma transação encontrada. Cadastre em breve pelo formulário rápido.
+                  Nenhuma transação encontrada.
                 </td>
               </tr>
             ) : (
@@ -74,10 +46,10 @@ export default async function TransacoesPage() {
                     <span
                       className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700"
                       style={{
-                        borderLeft: `3px solid ${row.categories?.color ?? "#94a3b8"}`,
+                        borderLeft: `3px solid ${row.categoryColor ?? "#94a3b8"}`,
                       }}
                     >
-                      {row.categories?.name ?? "Sem categoria"}
+                      {row.categoryName ?? "Sem categoria"}
                     </span>
                   </td>
                   <td className="px-4 py-3">

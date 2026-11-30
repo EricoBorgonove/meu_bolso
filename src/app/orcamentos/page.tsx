@@ -1,96 +1,32 @@
 import type { Metadata } from "next";
-import type { BudgetWithCategory, TransactionRow } from "@/types/database";
-import { endOfMonthDate, monthKeyFromDate, startOfMonthDate, toISODate } from "@/lib/dates";
+import type { BudgetsData } from "@/types/finance";
 import { formatCurrencyBRL, formatMonthLabelPt } from "@/lib/format";
-import { requireSession } from "@/lib/auth/session";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getPrivateData } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = {
-  title: "Orçamentos",
-};
+export const metadata: Metadata = { title: "Orçamentos" };
 
 export default async function OrcamentosPage() {
-  const { userId } = await requireSession();
-  const supabase = createAdminClient();
-  const now = new Date();
-  const monthKey = monthKeyFromDate(now);
-  const start = toISODate(startOfMonthDate(now));
-  const end = toISODate(endOfMonthDate(now));
-
-  const { data: budgetRows, error: budgetError } = await supabase
-    .from("budgets")
-    .select(
-      `
-      id,
-      user_id,
-      category_id,
-      limit_amount,
-      month,
-      created_at,
-      categories ( id, name, color, type )
-    `,
-    )
-    .eq("user_id", userId)
-    .eq("month", monthKey);
-
-  const budgets = (budgetRows ?? []) as unknown as BudgetWithCategory[];
-
-  const categoryIds = budgets
-    .map((b) => b.category_id)
-    .filter((id): id is string => Boolean(id));
-
-  let spentByCategory = new Map<string, number>();
-
-  if (categoryIds.length > 0) {
-    const { data: tx } = await supabase
-      .from("transactions")
-      .select("category_id, amount, type, date")
-      .eq("user_id", userId)
-      .eq("type", "expense")
-      .gte("date", start)
-      .lte("date", end)
-      .in("category_id", categoryIds);
-
-    const transactions = (tx ?? []) as Pick<
-      TransactionRow,
-      "category_id" | "amount" | "type" | "date"
-    >[];
-
-    spentByCategory = new Map();
-    for (const t of transactions) {
-      if (!t.category_id) continue;
-      const prev = spentByCategory.get(t.category_id) ?? 0;
-      spentByCategory.set(t.category_id, prev + Number(t.amount));
-    }
-  }
+  const { monthKey, budgets } = await getPrivateData<BudgetsData>("/v1/budgets");
 
   return (
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-bold text-emerald-950">Orçamentos do mês</h1>
         <p className="text-slate-600">
-          Tetos por categoria para {formatMonthLabelPt(monthKey)} — dados de `budgets` e gasto real
-          em `transactions`.
+          Tetos por categoria para {formatMonthLabelPt(monthKey)}.
         </p>
-        {budgetError ? (
-          <p className="mt-2 text-sm text-red-600" role="alert">
-            {budgetError.message}
-          </p>
-        ) : null}
       </header>
 
       <div className="grid gap-4">
         {budgets.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-emerald-200 bg-white/80 px-4 py-10 text-center text-sm text-slate-600">
-            Nenhum orçamento para este mês. Insira registros em `budgets` (coluna `month` ={" "}
-            <code className="rounded bg-emerald-50 px-1">{monthKey}</code>) para acompanhar o
-            progresso aqui.
+            Nenhum orçamento para este mês.
           </p>
         ) : (
           budgets.map((b) => {
-            const limit = Number(b.limit_amount);
-            const spent = b.category_id ? (spentByCategory.get(b.category_id) ?? 0) : 0;
+            const limit = Number(b.limit);
+            const spent = Number(b.spent);
             const ratio = limit > 0 ? Math.min(spent / limit, 1.5) : 0;
             const pctDisplay = limit > 0 ? Math.round((spent / limit) * 100) : 0;
             const over = limit > 0 && spent > limit;
@@ -103,7 +39,7 @@ export default async function OrcamentosPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="font-semibold text-emerald-950">
-                      {b.categories?.name ?? "Categoria"}
+                      {b.name}
                     </h2>
                     <p className="text-xs text-slate-500">
                       Teto: {formatCurrencyBRL(limit)} · Gasto: {formatCurrencyBRL(spent)}
