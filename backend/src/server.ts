@@ -1,0 +1,69 @@
+import express, { type ErrorRequestHandler, type Request, type Response } from "express";
+import { createAuth } from "./auth.js";
+import { createPool } from "./db.js";
+import { createFinanceQueries } from "./finance.js";
+
+const port = Number(process.env.PORT ?? 4000);
+const host = process.env.HOST ?? "127.0.0.1";
+const timeZone = process.env.APP_TIME_ZONE ?? "America/Manaus";
+new Intl.DateTimeFormat("pt-BR", { timeZone });
+
+const pool = createPool();
+pool.on("error", (error) => console.error("Conexão ociosa do PostgreSQL:", error.name));
+const auth = createAuth(pool, process.env.SESSION_SECRET ?? "");
+const finance = createFinanceQueries(pool, timeZone);
+
+const app = express();
+app.disable("x-powered-by");
+app.use((_request, response, next) => {
+  response.set("Cache-Control", "private, no-store");
+  next();
+});
+app.use(express.json({ limit: "8kb" }));
+
+app.get("/health", async (_request, response) => {
+  await pool.query("SELECT id FROM app_users LIMIT 0");
+  response.json({ status: "ok" });
+});
+app.post("/v1/auth/register", auth.register);
+app.post("/v1/auth/login", auth.login);
+app.post("/v1/auth/logout", auth.logout);
+
+type Session = NonNullable<Awaited<ReturnType<typeof auth.getSession>>>;
+function authenticated(load: (session: Session) => unknown) {
+  return async (request: Request, response: Response) => {
+    const session = await auth.getSession(request);
+    if (!session) {
+      response.status(401).json({ error: "Sessão inválida." });
+      return;
+    }
+    response.json(await load(session));
+  };
+}
+
+app.get("/v1/auth/session", authenticated((session) => session));
+app.get("/v1/dashboard", authenticated(({ userId }) => finance.dashboard(userId)));
+app.get("/v1/transactions", authenticated(({ userId }) => finance.transactions(userId)));
+app.get("/v1/budgets", authenticated(({ userId }) => finance.budgets(userId)));
+
+const handleError: ErrorRequestHandler = (error, _request, response, _next) => {
+  if (error.type === "entity.parse.failed" || error.type === "entity.too.large") {
+    response.status(error.status).json({ error: "Requisição inválida." });
+    return;
+  }
+  console.error("Erro na API:", error.code ?? error.name);
+  response.status(503).json({ error: "Serviço temporariamente indisponível." });
+};
+app.use(handleError);
+
+const server = app.listen(port, host, () => console.log(`API Meu Bolso em ${host}:${port}`));
+function shutdown() {
+  server.close(() => {
+    void pool.end().catch((error: Error) => {
+      console.error("Falha ao encerrar o pool:", error.name);
+      process.exitCode = 1;
+    });
+  });
+}
+process.once("SIGTERM", shutdown);
+process.once("SIGINT", shutdown);
