@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Meu Bolso
 
-## Getting Started
+Aplicativo de controle financeiro pessoal em português. O frontend Next.js exibe o painel, os lançamentos e os orçamentos. A API Node.js com Express autentica as contas e consulta o PostgreSQL. Nesta etapa, as telas financeiras consultam dados existentes. O lançamento de receitas, despesas e orçamentos pela interface fica para a próxima etapa.
 
-First, run the development server:
+## Instalação na VPS
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Requer Docker Engine com o plugin Docker Compose e um proxy reverso HTTPS. A instalação inicial cria um banco vazio.
+
+1. Copie `.env.compose.example` para `.env` e restrinja o acesso com `chmod 600 .env`.
+2. Gere um valor diferente com `openssl rand -hex 32` para cada uma das quatro variáveis secretas. Preencha `POSTGRES_PASSWORD`, `DB_MIGRATOR_PASSWORD`, `DB_APP_PASSWORD` e `SESSION_SECRET`. Guarde os valores entre atualizações. O banco usa as senhas de inicialização na criação do volume. Para trocar senhas depois, atualize também os papéis no PostgreSQL. Trocar `SESSION_SECRET` encerra as sessões existentes.
+3. Ajuste `WEB_PORT` se a porta 3000 estiver ocupada. `APP_TIME_ZONE` define o mês de referência dos relatórios e usa `America/Manaus` por padrão.
+4. Execute os comandos abaixo na raiz do projeto.
+
+```sh
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps -a
+docker compose logs migrate
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+O serviço `migrate` deve encerrar com código 0. A API usa um papel de banco limitado à criação e consulta de contas e à leitura de dados financeiros. Só o processo de migração tem permissão de alterar o esquema.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+O frontend atende em `127.0.0.1:3000` no host. A API e o PostgreSQL ficam nas redes internas. Aponte o proxy reverso para o frontend. Exemplo de configuração dentro de um servidor HTTPS Nginx existente:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
 
-## Learn More
+Se o proxy estiver em Docker, conecte o serviço `web` à rede externa já usada pelo proxy por meio de um arquivo Compose adicional. Use `web:3000` ou um alias dedicado como destino, e mantenha o proxy fora das redes `services` e `data`. Acesse `https://SEU_DOMINIO/auth/register`; o cookie de sessão em produção exige HTTPS.
 
-To learn more about Next.js, take a look at the following resources:
+## Atualização
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Faça um backup antes de atualizar. Após trazer os arquivos da versão nova, execute a migração explícita e só depois atualize os serviços:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```sh
+docker compose build web api
+docker compose run --rm migrate
+docker compose up -d --no-build
+docker compose ps -a
+```
 
-## Deploy on Vercel
+O migrador registra os arquivos SQL aplicados. Uma segunda execução mantém os dados existentes. O volume `postgres-data` preserva o banco entre recriações.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Backup e restauração
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Faça backup no host e armazene uma cópia protegida fora da VPS. O dump inclui os dados financeiros e hashes de senha.
+
+```sh
+umask 077
+docker compose exec -T db pg_dump -U postgres -d meu_bolso -Fc > "meu-bolso-$(date +%F).dump"
+```
+
+Para testar restauração, use um nome de projeto separado e um volume novo. Restaure antes de subir os outros serviços, de modo que as tabelas de destino estejam vazias e os papéis já tenham sido criados. Escolha uma porta livre para o frontend de teste.
+
+```sh
+docker compose -p meu-bolso-restore up -d --wait db
+docker compose -p meu-bolso-restore exec -T db pg_restore --exit-on-error --single-transaction -U postgres -d meu_bolso < meu-bolso-AAAA-MM-DD.dump
+WEB_PORT=3001 docker compose -p meu-bolso-restore up -d --build
+```
+
+## Desenvolvimento e validação
+
+O frontend está na raiz e o backend em `backend/`. Execute `npm ci`, `npm run lint` e `npm run build` em cada pasta. Para executar o frontend localmente, copie `.env.local.example` para `.env.local` e use `npm run dev`.
+
+O backend pode rodar fora do Docker. Use `DATABASE_URL` ou as variáveis padrão do PostgreSQL (`PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`). Aplique `npm run db:migrate` com o papel de migração. Inicie com `npm start`, o papel da aplicação e um `SESSION_SECRET` de pelo menos 32 bytes. A API escuta em `127.0.0.1:4000` por padrão.
+
+O teste de integração requer instâncias **descartáveis** da API e do PostgreSQL. Use a URL da API em `TEST_API_URL` e a conexão de migração do banco de teste em `TEST_DATABASE_URL`. Em `backend/`, execute `npm test`. O teste registra duas contas, insere dados, verifica o isolamento e remove as contas de teste.
