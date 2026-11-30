@@ -34,6 +34,19 @@ location / {
 
 Se o proxy estiver em Docker, conecte o serviço `web` à rede externa já usada pelo proxy por meio de um arquivo Compose adicional. Use `web:3000` ou um alias dedicado como destino, e mantenha o proxy fora das redes `services` e `data`. Acesse `https://SEU_DOMINIO/auth/register`; o cookie de sessão em produção exige HTTPS.
 
+## Deploy no Dokploy
+
+1. Crie um serviço do tipo **Compose** a partir do repositório, na branch `main`. Defina `compose.dokploy.yaml` como **Compose Path**.
+2. Na aba **Environment**, defina `POSTGRES_PASSWORD`, `DB_MIGRATOR_PASSWORD`, `DB_APP_PASSWORD` e `SESSION_SECRET` com valores distintos, gerados com `openssl rand -hex 32`. Defina também `APP_TIME_ZONE=America/Manaus` ou o fuso desejado. Guarde os valores entre atualizações.
+3. Na aba **Domains**, direcione o domínio com HTTPS ao serviço `web`, porta interna `3000`, e faça o deploy. Essa porta fica dentro do contêiner e o Traefik a acessa pela rede do Dokploy. [Configuração de domínios no Dokploy](https://docs.dokploy.com/docs/core/docker-compose/domains)
+
+Para fazer backup por SSH, identifique o contêiner `db` desse projeto no Dokploy e substitua `NOME_DO_CONTAINER_DB` pelo nome ou ID dele. Guarde o dump em local protegido, com uma cópia fora da VPS.
+
+```sh
+umask 077
+docker exec NOME_DO_CONTAINER_DB pg_dump -U postgres -d meu_bolso -Fc > "meu-bolso-$(date +%F).dump"
+```
+
 ## Atualização
 
 Faça um backup antes de atualizar. Após trazer os arquivos da versão nova, execute a migração explícita e só depois atualize os serviços:

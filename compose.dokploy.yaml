@@ -1,0 +1,80 @@
+name: meu-bolso
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: meu_bolso
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD}
+      DB_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD:?Defina DB_MIGRATOR_PASSWORD}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Defina DB_APP_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./deploy/postgres/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "meu_bolso"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    image: meu-bolso-api:local
+    build: ./backend
+    command: ["node", "dist/migrate.js"]
+    environment:
+      PGHOST: db
+      PGDATABASE: meu_bolso
+      PGUSER: meu_bolso_migrator
+      PGPASSWORD: ${DB_MIGRATOR_PASSWORD:?Defina DB_MIGRATOR_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [data]
+
+  api:
+    image: meu-bolso-api:local
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGDATABASE: meu_bolso
+      PGUSER: meu_bolso_app
+      PGPASSWORD: ${DB_APP_PASSWORD:?Defina DB_APP_PASSWORD}
+      SESSION_SECRET: ${SESSION_SECRET:?Defina SESSION_SECRET}
+      APP_TIME_ZONE: ${APP_TIME_ZONE:-America/Manaus}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [services, data]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 7s
+      retries: 6
+
+  web:
+    build: .
+    restart: unless-stopped
+    environment:
+      INTERNAL_API_URL: http://api:4000
+    expose: ["3000"]
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [ingress, services]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/auth/login').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+networks:
+  ingress:
+  services:
+    internal: true
+  data:
+    internal: true
+
+volumes:
+  postgres-data:
