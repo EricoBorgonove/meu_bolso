@@ -2,6 +2,9 @@ import express, { type ErrorRequestHandler, type Request, type Response } from "
 import { createAuth } from "./auth.js";
 import { createPool } from "./db.js";
 import { createFinanceQueries } from "./finance.js";
+import {
+  createTransactionCommands, HttpError, isId, parseMonth, parseNewTransaction, parseTransactionPatch,
+} from "./transactions.js";
 
 const port = Number(process.env.PORT ?? 4000);
 const host = process.env.HOST ?? "127.0.0.1";
@@ -12,6 +15,7 @@ const pool = createPool();
 pool.on("error", (error) => console.error("Conexão ociosa do PostgreSQL:", error.name));
 const auth = createAuth(pool, process.env.SESSION_SECRET ?? "");
 const finance = createFinanceQueries(pool, timeZone);
+const transactions = createTransactionCommands(pool, timeZone);
 
 const app = express();
 app.disable("x-powered-by");
@@ -30,23 +34,46 @@ app.post("/v1/auth/login", auth.login);
 app.post("/v1/auth/logout", auth.logout);
 
 type Session = NonNullable<Awaited<ReturnType<typeof auth.getSession>>>;
-function authenticated(load: (session: Session) => unknown) {
+function authenticated(load: (session: Session, request: Request) => unknown, status = 200) {
   return async (request: Request, response: Response) => {
     const session = await auth.getSession(request);
     if (!session) {
       response.status(401).json({ error: "Sessão inválida." });
       return;
     }
-    response.json(await load(session));
+    const result = await load(session, request);
+    if (status === 204) response.status(204).end();
+    else response.status(status).json(result);
   };
+}
+function transactionId(request: Request) {
+  const id = String(request.params.id);
+  if (!isId(id)) throw new HttpError(404, "Lançamento não encontrado.");
+  return id;
 }
 
 app.get("/v1/auth/session", authenticated((session) => session));
 app.get("/v1/dashboard", authenticated(({ userId }) => finance.dashboard(userId)));
-app.get("/v1/transactions", authenticated(({ userId }) => finance.transactions(userId)));
+app.get("/v1/transactions", authenticated(({ userId }, request) => (
+  transactions.month(userId, parseMonth(request.query.month))
+)));
+app.post("/v1/transactions", authenticated(({ userId }, request) => (
+  transactions.create(userId, parseNewTransaction(request.body))
+), 201));
+app.patch("/v1/transactions/:id", authenticated(({ userId }, request) => (
+  transactions.update(userId, transactionId(request), parseTransactionPatch(request.body))
+)));
+app.delete("/v1/transactions/:id", authenticated(({ userId }, request) => (
+  transactions.remove(userId, transactionId(request))
+), 204));
+app.get("/v1/categories", authenticated(({ userId }) => transactions.categories(userId)));
 app.get("/v1/budgets", authenticated(({ userId }) => finance.budgets(userId)));
 
 const handleError: ErrorRequestHandler = (error, _request, response, _next) => {
+  if (error instanceof HttpError) {
+    response.status(error.status).json({ error: error.message });
+    return;
+  }
   if (error.type === "entity.parse.failed" || error.type === "entity.too.large") {
     response.status(error.status).json({ error: "Requisição inválida." });
     return;

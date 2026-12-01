@@ -10,7 +10,11 @@ export class ApiUnavailable extends Error {
   }
 }
 
-export async function apiRequest(path: string, body?: Record<string, string>) {
+export async function apiRequest(
+  path: string,
+  body?: Record<string, string>,
+  method: "GET" | "POST" | "PATCH" | "DELETE" = body ? "POST" : "GET",
+) {
   const url = process.env.INTERNAL_API_URL;
   if (!url) throw new ApiUnavailable();
   const token = (await cookies()).get(sessionCookieName)?.value;
@@ -20,7 +24,7 @@ export async function apiRequest(path: string, body?: Record<string, string>) {
 
   try {
     const response = await fetch(new URL(path, url), {
-      method: body ? "POST" : "GET",
+      method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",

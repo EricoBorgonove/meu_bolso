@@ -73,10 +73,11 @@ test("autenticação e dados financeiros são isolados por conta", async () => {
     assert.equal(a.dashboard.monthExpense, "13.00");
     assert.equal(a.dashboard.monthIncome, "0.00");
     assert.equal(a.dashboard.monthlyBars.at(-2).income, "5.00");
-    assert.deepEqual(a.transactions.map(({ description }) => description).sort(), ["compra A", "compra A2", "receita mês anterior"]);
+    assert.equal(a.transactions.monthKey, monthKey);
+    assert.deepEqual(a.transactions.transactions.map(({ description }) => description).sort(), ["compra A", "compra A2"]);
     assert.equal(a.budgets.budgets[0].spent, "13.00");
     assert.equal(b.dashboard.balance, "81.50");
-    assert.deepEqual(b.transactions.map(({ description }) => description), ["receita B"]);
+    assert.deepEqual(b.transactions.transactions.map(({ description }) => description), ["receita B"]);
     assert.deepEqual(b.budgets.budgets, []);
     const logout = await request("auth/logout", { cookie: cookies[0], body: {} });
     assert.equal(logout.status, 204);

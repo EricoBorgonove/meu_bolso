@@ -13,3 +13,8 @@ export function formatMonthLabelPt(yyyyMm: string): string {
     year: "numeric",
   }).format(new Date(y, m - 1, 1));
 }
+
+export function formatDatePt(yyyyMmDd: string): string {
+  const [y, m, d] = yyyyMmDd.split("-");
+  return y && m && d ? `${d}/${m}/${y}` : yyyyMmDd;
+}

@@ -1,11 +1,15 @@
 import { DashboardCharts } from "@/components/dashboard/dashboard-charts";
-import type { DashboardData } from "@/types/finance";
+import { TransactionDialog } from "@/components/transactions/transaction-dialog";
+import type { Category, DashboardData } from "@/types/finance";
 import { getPrivateData } from "@/lib/api";
 import { formatCurrencyBRL, formatMonthLabelPt } from "@/lib/format";
 import { ArrowDownRight, ArrowUpRight, Scale, TrendingUp } from "lucide-react";
 
 export default async function DashboardPage() {
-  const data = await getPrivateData<DashboardData>("/v1/dashboard");
+  const [data, categories] = await Promise.all([
+    getPrivateData<DashboardData>("/v1/dashboard"),
+    getPrivateData<Category[]>("/v1/categories"),
+  ]);
   const monthlyBars = data.monthlyBars.map(({ key, income, expense }) => ({
     key,
     label: formatMonthLabelPt(key),
@@ -19,10 +23,11 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <header className="space-y-1">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight text-emerald-950 sm:text-3xl">
           Painel
         </h1>
+        <TransactionDialog categories={categories} monthKey={data.monthKey} />
       </header>
 
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

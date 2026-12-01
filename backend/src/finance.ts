@@ -45,19 +45,6 @@ export function createFinanceQueries(pool: Pool, timeZone: string) {
       return row;
     },
 
-    async transactions(userId: string) {
-      const { rows } = await pool.query(`
-        SELECT t.id, to_char(t.date, 'YYYY-MM-DD') AS date, t.description, t.type, t.amount::text,
-               c.name AS "categoryName", c.color AS "categoryColor"
-        FROM transactions t
-        LEFT JOIN categories c ON (c.user_id, c.id) = (t.user_id, t.category_id)
-        WHERE t.user_id = $1
-        ORDER BY t.date DESC, t.created_at DESC, t.id DESC
-        LIMIT 50
-      `, [userId]);
-      return rows;
-    },
-
     async budgets(userId: string) {
       const { rows: [row] } = await pool.query(`
         WITH clock AS (
