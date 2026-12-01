@@ -1,10 +1,11 @@
 import express, { type ErrorRequestHandler, type Request, type Response } from "express";
 import { createAccounts, parseAccountPatch, parseNewAccount } from "./accounts.js";
 import { createAuth } from "./auth.js";
+import { createBudgets, parseBudgetPatch, parseNewBudget } from "./budgets.js";
 import { createCategories, parseCategoryPatch, parseNewCategory } from "./categories.js";
 import { createPool } from "./db.js";
 import { createFinanceQueries } from "./finance.js";
-import { HttpError, notFound } from "./http.js";
+import { HttpError, invalid, notFound } from "./http.js";
 import {
   createTransactions, parseAccountFilter, parseNewTransaction, parseTransactionPatch,
 } from "./transactions.js";
@@ -22,6 +23,7 @@ const finance = createFinanceQueries(pool, timeZone);
 const accounts = createAccounts(pool);
 const categories = createCategories(pool);
 const transactions = createTransactions(pool, timeZone);
+const budgets = createBudgets(pool, timeZone);
 
 const app = express();
 app.disable("x-powered-by");
@@ -62,10 +64,25 @@ function routeId(request: Request, message: string) {
 const accountId = (request: Request) => routeId(request, "Conta não encontrada.");
 const transactionId = (request: Request) => routeId(request, "Lançamento não encontrado.");
 const categoryId = (request: Request) => routeId(request, "Categoria não encontrada.");
+const budgetId = (request: Request) => routeId(request, "Orçamento não encontrado.");
 
 app.get("/v1/auth/session", authenticated((session) => session));
 app.get("/v1/dashboard", authenticated(({ userId }) => finance.dashboard(userId)));
-app.get("/v1/budgets", authenticated(({ userId }) => finance.budgets(userId)));
+
+app.get("/v1/budgets", authenticated(({ userId }, request) => budgets.month(userId, parseMonth(request.query.month))));
+app.post("/v1/budgets", authenticated(({ userId }, request) => (
+  budgets.create(userId, parseNewBudget(parseBody(request.body)))
+), 201));
+app.post("/v1/budgets/copy", authenticated(({ userId }, request) => {
+  const month = parseMonth(parseBody(request.body).month);
+  return month ? budgets.copyPrevious(userId, month) : invalid("Informe o mês no formato AAAA-MM.");
+}));
+app.patch("/v1/budgets/:id", authenticated(({ userId }, request) => (
+  budgets.update(userId, budgetId(request), parseBudgetPatch(parseBody(request.body)))
+)));
+app.delete("/v1/budgets/:id", authenticated(({ userId }, request) => (
+  budgets.remove(userId, budgetId(request))
+), 204));
 
 app.get("/v1/categories", authenticated(({ userId }) => categories.list(userId)));
 app.post("/v1/categories", authenticated(({ userId }, request) => (

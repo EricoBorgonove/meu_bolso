@@ -58,7 +58,18 @@ export interface Account {
 
 export type FormState = { error: string } | { ok: true } | null;
 
+export interface Budget {
+  id: string;
+  categoryId: string;
+  name: string;
+  color: string | null;
+  limit: string;
+  spent: string;
+}
+
 export interface BudgetsData {
   monthKey: string;
-  budgets: { id: string; name: string; limit: string; spent: string }[];
+  budgets: Budget[];
+  /** Quantos orçamentos o mês anterior tem, para oferecer a cópia. */
+  previousMonthCount: number;
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, Scale, TrendingUp } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, Scale, TrendingUp } from "lucide-react";
+import { BudgetProgress, budgetUsage } from "@/components/budgets/budget-progress";
 import { DashboardCharts } from "@/components/dashboard/dashboard-charts";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { EmptyState, ListRow } from "@/components/ui/list-row";
@@ -10,14 +11,20 @@ import { cardClass } from "@/components/ui/styles";
 import { getPrivateData } from "@/lib/api";
 import { formatMonthLabelPt, formatMonthShortPt } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { accountTypeLabels, type Account, type Category, type DashboardData } from "@/types/finance";
+import {
+  accountTypeLabels, type Account, type BudgetsData, type Category, type DashboardData,
+} from "@/types/finance";
 
 export default async function DashboardPage() {
-  const [data, accounts, categories] = await Promise.all([
+  const [data, accounts, categories, { budgets }] = await Promise.all([
     getPrivateData<DashboardData>("/v1/dashboard"),
     getPrivateData<Account[]>("/v1/accounts"),
     getPrivateData<Category[]>("/v1/categories"),
+    getPrivateData<BudgetsData>("/v1/budgets"),
   ]);
+  // Os orçamentos mais apertados primeiro; o painel mostra só os cinco primeiros.
+  const tightBudgets = [...budgets].sort((a, b) => budgetUsage(b).ratio - budgetUsage(a).ratio).slice(0, 5);
+  const overBudget = budgets.filter((budget) => budgetUsage(budget).level === "over");
   const monthLabel = formatMonthLabelPt(data.monthKey);
   const monthlyBars = data.monthlyBars.map(({ key, income, expense }) => ({
     key,
@@ -96,6 +103,43 @@ export default async function DashboardPage() {
           </ul>
         )}
       </section>
+
+      {overBudget.length > 0 ? (
+        <Link
+          href="/orcamentos"
+          role="alert"
+          className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 hover:bg-rose-100"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
+          <span>
+            {overBudget.length === 1
+              ? `O orçamento de ${overBudget[0].name} passou do teto em ${monthLabel}.`
+              : `${overBudget.length} orçamentos passaram do teto em ${monthLabel}: ${overBudget.map(({ name }) => name).join(", ")}.`}
+          </span>
+        </Link>
+      ) : null}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className={cardClass}>
+          <div className="flex items-center justify-between gap-2 border-b border-emerald-50 px-4 py-3">
+            <h2 className="text-base font-semibold text-emerald-950">Orçamentos do mês</h2>
+            <Link href="/orcamentos" className="text-sm font-medium text-emerald-700 hover:underline">
+              {budgets.length === 0 ? "Criar" : "Ver todos"}
+            </Link>
+          </div>
+          {budgets.length === 0 ? (
+            <EmptyState>Defina tetos de gasto por categoria para acompanhar aqui.</EmptyState>
+          ) : (
+            <ul className="divide-y divide-emerald-50">
+              {tightBudgets.map((budget) => (
+                <li key={budget.id} className="px-4 py-3">
+                  <BudgetProgress budget={budget} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
 
       <DashboardCharts monthlyBars={monthlyBars} categoryExpenses={categoryExpenses} />
     </div>

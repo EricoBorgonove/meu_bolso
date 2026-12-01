@@ -33,3 +33,8 @@ export function formatDatePt(yyyyMmDd: string): string {
   const [y, m, d] = yyyyMmDd.split("-");
   return y && m && d ? `${d}/${m}/${y}` : yyyyMmDd;
 }
+
+/** Valor como "1234,56" para preencher um campo de dinheiro. */
+export function moneyInput(value: string): string {
+  return value.replace(".", ",");
+}

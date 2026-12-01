@@ -4,9 +4,9 @@ Aplicativo de controle financeiro pessoal em português. O frontend Next.js exib
 
 Na tela **Contas**, você cadastra onde o dinheiro fica: conta corrente, poupança, carteira, investimentos ou outra. Cada conta tem um saldo inicial, que pode ser negativo, e um saldo atual calculado a partir dos lançamentos. Toda conta nova começa com a conta **Carteira**. Uma conta só pode ser excluída quando não tem lançamentos.
 
-Na tela **Transações**, o botão **Novo lançamento** registra receitas e despesas com tipo, valor, data, conta, categoria e descrição. Toda receita entra em uma conta e toda despesa sai de uma conta. O mesmo botão aparece no **Painel**. Cada lançamento pode ser editado ou excluído, e a exclusão pede confirmação. A tela filtra por mês e por conta e mostra as receitas, as despesas e o saldo do mês. O **Painel** mostra o saldo de cada conta, e o saldo total soma os saldos iniciais com os lançamentos. Na tela **Categorias**, você cria, renomeia, recolore e exclui categorias de receita e de despesa. Uma categoria com lançamentos não pode mudar de tipo. Ao excluir uma categoria, os lançamentos dela ficam sem categoria e os orçamentos dela são removidos. Cada usuário novo recebe categorias padrão: Salário e Outras receitas para receitas; Alimentação, Transporte, Moradia, Lazer, Saúde, Educação e Outras despesas para despesas. A migração `002` cria essas categorias também para os usuários já existentes. A migração `003` cria a conta Carteira para cada usuário existente e associa a ela todos os lançamentos anteriores. O botão com ícone de olho, no menu, oculta os valores em reais em todas as telas e nos gráficos. A escolha fica guardada no navegador, em um cookie, até ser desfeita. Ele serve para esconder os valores de quem está olhando a tela. Não é um bloqueio por senha: quem estiver com a sessão aberta pode mostrar os valores de novo.
+Na tela **Transações**, o botão **Novo lançamento** registra receitas e despesas com tipo, valor, data, conta, categoria e descrição. Toda receita entra em uma conta e toda despesa sai de uma conta. O mesmo botão aparece no **Painel**. Cada lançamento pode ser editado ou excluído, e a exclusão pede confirmação. A tela filtra por mês e por conta e mostra as receitas, as despesas e o saldo do mês. O **Painel** mostra o saldo de cada conta, e o saldo total soma os saldos iniciais com os lançamentos. Na tela **Categorias**, você cria, renomeia, recolore e exclui categorias de receita e de despesa. Uma categoria com lançamentos não pode mudar de tipo. Ao excluir uma categoria, os lançamentos dela ficam sem categoria e os orçamentos dela são removidos. Cada usuário novo recebe categorias padrão: Salário e Outras receitas para receitas; Alimentação, Transporte, Moradia, Lazer, Saúde, Educação e Outras despesas para despesas. A migração `002` cria essas categorias também para os usuários já existentes. A migração `003` cria a conta Carteira para cada usuário existente e associa a ela todos os lançamentos anteriores. A migração `004` libera a gravação de orçamentos. O botão com ícone de olho, no menu, oculta os valores em reais em todas as telas e nos gráficos. A escolha fica guardada no navegador, em um cookie, até ser desfeita. Ele serve para esconder os valores de quem está olhando a tela. Não é um bloqueio por senha: quem estiver com a sessão aberta pode mostrar os valores de novo.
 
-O cadastro de orçamentos pela interface fica para uma próxima etapa.
+Na tela **Orçamentos**, você define um teto de gasto por categoria de despesa em cada mês, como "Alimentação até R$ 800". A tela mostra quanto já foi gasto, quanto resta e avisa quando o teto é ultrapassado. O gasto soma as despesas da categoria no mês. Num mês vazio, o botão **Copiar do mês anterior** repete os tetos do mês passado. O **Painel** mostra os orçamentos mais apertados e um alerta quando algum passa do teto.
 
 ## Instalação na VPS
 
@@ -24,7 +24,7 @@ docker compose ps -a
 docker compose logs migrate
 ```
 
-O serviço `migrate` deve encerrar com código 0. A API usa um papel de banco limitado. Ele cria e consulta usuários, grava contas, lançamentos e categorias e lê orçamentos. Só o processo de migração tem permissão de alterar o esquema.
+O serviço `migrate` deve encerrar com código 0. A API usa um papel de banco limitado. Ele cria e consulta usuários e grava contas, lançamentos, categorias e orçamentos. Só o processo de migração tem permissão de alterar o esquema.
 
 O frontend atende em `127.0.0.1:3000` no host. A API e o PostgreSQL ficam nas redes internas. Aponte o proxy reverso para o frontend. Exemplo de configuração dentro de um servidor HTTPS Nginx existente:
 
@@ -89,7 +89,7 @@ O frontend está na raiz e o backend em `backend/`. Execute `npm ci`, `npm run l
 
 O backend pode rodar fora do Docker. Use `DATABASE_URL` ou as variáveis padrão do PostgreSQL (`PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`). Aplique `npm run db:migrate` com o papel de migração. Inicie com `npm start`, o papel da aplicação e um `SESSION_SECRET` de pelo menos 32 bytes. A API escuta em `127.0.0.1:4000` por padrão.
 
-O teste de integração requer instâncias **descartáveis** da API e do PostgreSQL. Use a URL da API em `TEST_API_URL` e a conexão de migração do banco de teste em `TEST_DATABASE_URL`. Em `backend/`, execute `npm test`. Os testes registram usuários e criam, editam e excluem contas, categorias e lançamentos. Eles verificam a validação, os saldos e o isolamento entre usuários e removem os usuários de teste no final.
+O teste de integração requer instâncias **descartáveis** da API e do PostgreSQL. Use a URL da API em `TEST_API_URL` e a conexão de migração do banco de teste em `TEST_DATABASE_URL`. Em `backend/`, execute `npm test`. Os testes registram usuários e criam, editam e excluem contas, categorias, orçamentos e lançamentos. Eles verificam a validação, os saldos, os orçamentos e o isolamento entre usuários e removem os usuários de teste no final.
 
 ### Rotas da API
 
@@ -105,6 +105,11 @@ Todas as rotas abaixo exigem o cookie de sessão. Elas só leem e alteram dados 
 | `POST /v1/accounts` | Cria uma conta e responde `201`. |
 | `PATCH /v1/accounts/:id` | Altera os campos enviados. |
 | `DELETE /v1/accounts/:id` | Exclui a conta e responde `204`. Com lançamentos, responde `409`. |
+| `GET /v1/budgets?month=AAAA-MM` | Orçamentos do mês com `limit` e `spent`, e `previousMonthCount`. Sem `month`, usa o mês corrente. |
+| `POST /v1/budgets` | Cria o orçamento de `categoryId` (despesa) em `month` com `limit` e responde `201`. Repetir a categoria no mês responde `409`. |
+| `POST /v1/budgets/copy` | Copia para `month` os orçamentos do mês anterior que ainda não existem. |
+| `PATCH /v1/budgets/:id` | Altera o `limit`. |
+| `DELETE /v1/budgets/:id` | Exclui o orçamento e responde `204`. |
 | `GET /v1/transactions?month=AAAA-MM&account=ID` | Lista os lançamentos do mês, com `income`, `expense` e `balance`. Sem `month`, usa o mês corrente em `APP_TIME_ZONE`. `account` é opcional e restringe a uma conta. |
 | `POST /v1/transactions` | Cria um lançamento e responde `201`. |
 | `PATCH /v1/transactions/:id` | Altera os campos enviados. |

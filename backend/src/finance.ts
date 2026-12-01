@@ -45,30 +45,5 @@ export function createFinanceQueries(pool: Pool, timeZone: string) {
       `, [userId, timeZone]);
       return row;
     },
-
-    async budgets(userId: string) {
-      const { rows: [row] } = await pool.query(`
-        WITH clock AS (
-          SELECT date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE $2)::date AS month
-        ), spending AS (
-          SELECT t.category_id, sum(t.amount) AS amount
-          FROM transactions t CROSS JOIN clock k
-          WHERE t.user_id = $1 AND t.type = 'expense'
-            AND t.date >= k.month AND t.date < k.month + interval '1 month'
-          GROUP BY t.category_id
-        )
-        SELECT to_char(k.month, 'YYYY-MM') AS "monthKey",
-               (SELECT COALESCE(json_agg(json_build_object(
-                  'id', b.id, 'name', c.name, 'limit', b.limit_amount::text,
-                  'spent', COALESCE(s.amount, 0.00)::text
-                ) ORDER BY c.name, b.id), '[]'::json)
-                FROM budgets b
-                JOIN categories c ON (c.user_id, c.id) = (b.user_id, b.category_id)
-                LEFT JOIN spending s ON s.category_id = b.category_id
-                WHERE b.user_id = $1 AND b.month = to_char(k.month, 'YYYY-MM')) AS budgets
-        FROM clock k
-      `, [userId, timeZone]);
-      return row;
-    },
   };
 }
