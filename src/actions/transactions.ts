@@ -15,13 +15,19 @@ function transactionBody(formData: FormData) {
 }
 
 export async function createTransactionAction(_prev: FormState, formData: FormData) {
-  return mutate("/v1/transactions", "POST", transactionBody(formData));
+  return mutate("/v1/transactions", "POST", {
+    ...transactionBody(formData),
+    installments: field(formData, "installments") || "1",
+  });
 }
 
 export async function updateTransactionAction(_prev: FormState, formData: FormData) {
   return mutate(resourcePath("/v1/transactions", formData), "PATCH", transactionBody(formData));
 }
 
+/** Com o campo "scope" igual a "installments", exclui todas as parcelas da compra. */
 export async function deleteTransactionAction(_prev: FormState, formData: FormData) {
-  return mutate(resourcePath("/v1/transactions", formData), "DELETE");
+  const path = resourcePath("/v1/transactions", formData);
+  const all = field(formData, "scope") === "installments";
+  return mutate(path && (all ? `${path}?scope=installments` : path), "DELETE");
 }

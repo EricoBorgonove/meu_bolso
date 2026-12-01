@@ -139,6 +139,27 @@ function TransactionForm({
         ) : null}
       </div>
 
+      {!transaction && type === "expense" ? (
+        <div className="space-y-1">
+          <label htmlFor="tx-installments" className={labelClass}>Parcelas</label>
+          <input
+            id="tx-installments"
+            name="installments"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={72}
+            defaultValue={1}
+            required
+            className={fieldClass}
+          />
+          <p className="text-xs text-slate-500">
+            Em mais de uma parcela, informe o valor total: ele é dividido em lançamentos mensais
+            {cards.length > 0 ? " e, no cartão, um em cada fatura" : ""}.
+          </p>
+        </div>
+      ) : null}
+
       <div className="space-y-1">
         <label htmlFor="tx-category" className={labelClass}>Categoria</label>
         <select

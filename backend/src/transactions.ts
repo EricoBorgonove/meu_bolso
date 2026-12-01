@@ -6,6 +6,7 @@ import {
 } from "./validation.js";
 
 export const descriptionMaxLength = 200;
+export const maxInstallments = 72;
 
 interface TransactionInput {
   type: "income" | "expense";
@@ -28,8 +29,19 @@ const parsers = {
   description: (value: unknown) => parseOptionalText(value, "A descrição", descriptionMaxLength),
 };
 
-export function parseNewTransaction(body: Fields): TransactionInput {
+/** Número de parcelas de uma compra nova: ausente vale 1 (à vista). */
+function parseInstallments(value: unknown) {
+  if (value === undefined || value === null || value === "") return 1;
+  const count = typeof value === "string" && /^\d{1,3}$/.test(value.trim()) ? Number(value) : value;
+  if (!Number.isInteger(count) || (count as number) < 1 || (count as number) > maxInstallments) {
+    invalid(`Informe de 1 a ${maxInstallments} parcelas.`);
+  }
+  return count as number;
+}
+
+export function parseNewTransaction(body: Fields): TransactionInput & { installments: number } {
   return {
+    installments: parseInstallments(body.installments),
     type: parsers.type(body.type),
     amount: parsers.amount(body.amount),
     date: parsers.date(body.date),
@@ -68,7 +80,9 @@ const transactionColumns = `
   t.id, to_char(t.date, 'YYYY-MM-DD') AS date, t.description, t.type, t.amount::text AS amount,
   t.account_id AS "accountId", a.name AS "accountName",
   t.card_id AS "cardId", k.name AS "cardName", t.invoice_month AS "invoiceMonth",
-  t.category_id AS "categoryId", c.name AS "categoryName", c.color AS "categoryColor"
+  t.category_id AS "categoryId", c.name AS "categoryName", c.color AS "categoryColor",
+  t.installment_group AS "installmentGroup", t.installment_number AS "installmentNumber",
+  t.installment_count AS "installmentCount"
 `;
 const transactionJoins = `
   FROM transactions t
@@ -182,18 +196,40 @@ export function createTransactions(pool: Pool, timeZone: string) {
       };
     },
 
-    async create(userId: string, input: TransactionInput) {
+    /**
+     * Cria o lançamento. Uma despesa em N parcelas vira N lançamentos do mesmo grupo: o valor é o
+     * total, dividido em centavos (a sobra vai na primeira), um mês após o outro. No cartão, as
+     * parcelas caem em faturas seguidas a partir da fatura da compra. Responde a primeira parcela.
+     */
+    async create(userId: string, { installments, ...input }: TransactionInput & { installments: number }) {
+      if (installments > 1 && input.type !== "expense") invalid("Só despesas podem ser parceladas.");
       await checkReferences(userId, input);
-      const { rows: [row] } = await pool.query<{ id: string }>(`
-        INSERT INTO transactions
-          (user_id, account_id, card_id, invoice_month, category_id, amount, description, date, type)
-        VALUES ($1, $2, $3, ${invoiceOf("$3", "$7")}, $4, $5::numeric, $6, $7::date, $8)
-        RETURNING id
+      const total = Math.round(Number(input.amount) * 100);
+      const base = Math.floor(total / installments);
+      if (base === 0) invalid("O valor é pequeno demais para tantas parcelas.");
+      const amounts = Array.from({ length: installments }, (_, index) =>
+        ((base + (index === 0 ? total - base * installments : 0)) / 100).toFixed(2));
+      const { rows } = await pool.query<{ id: string; number: number | null }>(`
+        INSERT INTO transactions (
+          user_id, account_id, card_id, invoice_month, category_id, amount, description, date, type,
+          installment_group, installment_number, installment_count
+        )
+        SELECT $1, $2, $3,
+               to_char(to_date(fi.invoice, 'YYYY-MM') + make_interval(months => p.k::int - 1), 'YYYY-MM'),
+               $4, p.amount::numeric, $5, ($6::date + make_interval(months => p.k::int - 1))::date, $7,
+               CASE WHEN $9::int > 1 THEN grp.id END,
+               CASE WHEN $9::int > 1 THEN p.k END,
+               CASE WHEN $9::int > 1 THEN $9::int END
+        FROM unnest($8::text[]) WITH ORDINALITY AS p(amount, k)
+        CROSS JOIN (SELECT ${invoiceOf("$3", "$6")} AS invoice) fi
+        CROSS JOIN (SELECT gen_random_uuid() AS id) grp
+        RETURNING id, installment_number AS number
       `, [
-        userId, input.accountId, input.cardId, input.categoryId, input.amount, input.description, input.date,
-        input.type,
+        userId, input.accountId, input.cardId, input.categoryId, input.description, input.date, input.type,
+        amounts, installments,
       ]).catch(referenceError);
-      return findOne(userId, row.id);
+      const first = rows.find(({ number }) => number === null || number === 1) ?? rows[0];
+      return findOne(userId, first.id);
     },
 
     async update(userId: string, id: string, patch: Partial<TransactionInput>) {
@@ -219,11 +255,14 @@ export function createTransactions(pool: Pool, timeZone: string) {
       return findOne(userId, id);
     },
 
-    async remove(userId: string, id: string) {
-      const { rowCount } = await pool.query(
-        "DELETE FROM transactions WHERE user_id = $1 AND id = $2",
-        [userId, id],
-      );
+    /** Com allInstallments, exclui todas as parcelas do grupo do lançamento. */
+    async remove(userId: string, id: string, allInstallments = false) {
+      const { rowCount } = await pool.query(`
+        DELETE FROM transactions
+        WHERE user_id = $1 AND (id = $2 OR ($3 AND installment_group = (
+          SELECT installment_group FROM transactions WHERE user_id = $1 AND id = $2
+        )))
+      `, [userId, id, allInstallments]);
       if (!rowCount) notFound("Lançamento não encontrado.");
     },
   };

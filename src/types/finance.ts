@@ -22,6 +22,10 @@ export interface Transaction {
   /** Fatura (mês do vencimento, AAAA-MM) de uma compra no cartão. */
   invoiceMonth: string | null;
   categoryId: string | null;
+  /** Parcelas de uma compra parcelada; null quando à vista. */
+  installmentGroup: string | null;
+  installmentNumber: number | null;
+  installmentCount: number | null;
   categoryName: string | null;
   categoryColor: string | null;
 }

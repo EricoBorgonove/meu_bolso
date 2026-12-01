@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { deleteTransactionAction } from "@/actions/transactions";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
-import { DeleteButton } from "@/components/ui/delete-button";
+import { TransactionDeleteButton, transactionLabel } from "@/components/transactions/transaction-row";
 import { EmptyState, ListRow } from "@/components/ui/list-row";
 import { monthParam } from "@/components/ui/month-nav";
 import { Money } from "@/components/ui/money";
@@ -111,7 +110,7 @@ export default async function TransacoesPage({
         ) : (
           <ul className="divide-y divide-emerald-50">
             {transactions.map((row) => {
-              const label = row.description ?? row.categoryName ?? "Lançamento";
+              const label = transactionLabel(row);
               return (
                 <ListRow
                   key={row.id}
@@ -128,12 +127,7 @@ export default async function TransacoesPage({
                   actions={
                     <>
                       <TransactionDialog accounts={accounts} cards={cards} categories={categories} transaction={row} />
-                      <DeleteButton
-                        id={row.id}
-                        label={label}
-                        action={deleteTransactionAction}
-                        confirmMessage={`Excluir o lançamento "${label}"? Esta ação não pode ser desfeita.`}
-                      />
+                      <TransactionDeleteButton row={row} />
                     </>
                   }
                 />

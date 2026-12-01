@@ -140,7 +140,7 @@ app.patch("/v1/transactions/:id", authenticated(({ userId }, request) => (
   transactions.update(userId, transactionId(request), parseTransactionPatch(parseBody(request.body)))
 )));
 app.delete("/v1/transactions/:id", authenticated(({ userId }, request) => (
-  transactions.remove(userId, transactionId(request))
+  transactions.remove(userId, transactionId(request), request.query.scope === "installments")
 ), 204));
 
 const handleError: ErrorRequestHandler = (error, _request, response, _next) => {

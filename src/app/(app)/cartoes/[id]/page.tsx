@@ -3,12 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { deletePaymentAction } from "@/actions/cards";
-import { deleteTransactionAction } from "@/actions/transactions";
 import { CardDialog } from "@/components/cards/card-dialog";
 import { CardLimit } from "@/components/cards/card-limit";
 import { InvoiceStatus } from "@/components/cards/invoice-status";
 import { PaymentDialog } from "@/components/cards/payment-dialog";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
+import { TransactionDeleteButton, transactionLabel } from "@/components/transactions/transaction-row";
 import { DeleteButton } from "@/components/ui/delete-button";
 import { EmptyState, ListRow } from "@/components/ui/list-row";
 import { Money } from "@/components/ui/money";
@@ -97,7 +97,7 @@ export default async function FaturaPage({
         ) : (
           <ul className="divide-y divide-emerald-50">
             {invoice.transactions.map((row) => {
-              const label = row.description ?? row.categoryName ?? "Compra";
+              const label = transactionLabel(row, "Compra");
               return (
                 <ListRow
                   key={row.id}
@@ -108,12 +108,7 @@ export default async function FaturaPage({
                   actions={
                     <>
                       <TransactionDialog accounts={accounts} cards={cards} categories={categories} transaction={row} />
-                      <DeleteButton
-                        id={row.id}
-                        label={label}
-                        action={deleteTransactionAction}
-                        confirmMessage={`Excluir a compra "${label}"? Esta ação não pode ser desfeita.`}
-                      />
+                      <TransactionDeleteButton row={row} />
                     </>
                   }
                 />
