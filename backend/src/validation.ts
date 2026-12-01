@@ -20,6 +20,11 @@ export function parseId(value: unknown, message: string) {
   return value.toLowerCase();
 }
 
+/** Id opcional: ausente, vazio ou null vira null. */
+export function parseOptionalId(value: unknown, message: string) {
+  return value === undefined || value === null || value === "" ? null : parseId(value, message);
+}
+
 export function parseFlowType(value: unknown) {
   if (value !== "income" && value !== "expense") invalid("Informe o tipo: receita ou despesa.");
   return value;

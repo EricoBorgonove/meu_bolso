@@ -41,9 +41,12 @@ test("orçamentos: definir teto por categoria e mês, copiar, editar, excluir e 
     });
     await json(await request("budgets", { cookie: a, body: { ...valid, limit: "1" } }), 409);
 
-    // O gasto soma as despesas da categoria no mês.
+    // O gasto soma despesas da categoria no mês, de contas e de cartões.
     const [wallet] = await json(await request("accounts", { cookie: a }), 200);
-    for (const source of [{ accountId: wallet.id }, { accountId: wallet.id }]) {
+    const card = await json(await request("cards", {
+      cookie: a, body: { name: "Visa", limit: "1000", closingDay: 1, dueDay: 8 },
+    }), 201);
+    for (const source of [{ accountId: wallet.id }, { cardId: card.id }]) {
       await json(await request("transactions", {
         cookie: a, body: { type: "expense", amount: "450", date: "2026-05-20", categoryId: food, ...source },
       }), 201);

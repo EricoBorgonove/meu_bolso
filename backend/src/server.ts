@@ -2,12 +2,13 @@ import express, { type ErrorRequestHandler, type Request, type Response } from "
 import { createAccounts, parseAccountPatch, parseNewAccount } from "./accounts.js";
 import { createAuth } from "./auth.js";
 import { createBudgets, parseBudgetPatch, parseNewBudget } from "./budgets.js";
+import { createCards, parseCardPatch, parseNewCard, parseNewPayment } from "./cards.js";
 import { createCategories, parseCategoryPatch, parseNewCategory } from "./categories.js";
 import { createPool } from "./db.js";
 import { createFinanceQueries } from "./finance.js";
 import { HttpError, invalid, notFound } from "./http.js";
 import {
-  createTransactions, parseAccountFilter, parseNewTransaction, parseTransactionPatch,
+  createTransactions, parseNewTransaction, parseSourceFilter, parseTransactionPatch,
 } from "./transactions.js";
 import { isId, parseBody, parseMonth } from "./validation.js";
 
@@ -23,6 +24,7 @@ const finance = createFinanceQueries(pool, timeZone);
 const accounts = createAccounts(pool);
 const categories = createCategories(pool);
 const transactions = createTransactions(pool, timeZone);
+const cards = createCards(pool, timeZone);
 const budgets = createBudgets(pool, timeZone);
 
 const app = express();
@@ -57,14 +59,16 @@ function authenticated(load: (session: Session, request: Request) => unknown, st
   };
 }
 
-function routeId(request: Request, message: string) {
-  const id = String(request.params.id);
+function routeId(request: Request, message: string, param = "id") {
+  const id = String(request.params[param]);
   return isId(id) ? id.toLowerCase() : notFound(message);
 }
 const accountId = (request: Request) => routeId(request, "Conta não encontrada.");
 const transactionId = (request: Request) => routeId(request, "Lançamento não encontrado.");
 const categoryId = (request: Request) => routeId(request, "Categoria não encontrada.");
+const cardId = (request: Request) => routeId(request, "Cartão não encontrado.");
 const budgetId = (request: Request) => routeId(request, "Orçamento não encontrado.");
+const paymentId = (request: Request) => routeId(request, "Pagamento não encontrado.", "paymentId");
 
 app.get("/v1/auth/session", authenticated((session) => session));
 app.get("/v1/dashboard", authenticated(({ userId }) => finance.dashboard(userId)));
@@ -106,8 +110,28 @@ app.delete("/v1/accounts/:id", authenticated(({ userId }, request) => (
   accounts.remove(userId, accountId(request))
 ), 204));
 
+app.get("/v1/cards", authenticated(({ userId }) => cards.list(userId)));
+app.post("/v1/cards", authenticated(({ userId }, request) => (
+  cards.create(userId, parseNewCard(parseBody(request.body)))
+), 201));
+app.patch("/v1/cards/:id", authenticated(({ userId }, request) => (
+  cards.update(userId, cardId(request), parseCardPatch(parseBody(request.body)))
+)));
+app.delete("/v1/cards/:id", authenticated(({ userId }, request) => (
+  cards.remove(userId, cardId(request))
+), 204));
+app.get("/v1/cards/:id/invoice", authenticated(({ userId }, request) => (
+  cards.invoice(userId, cardId(request), parseMonth(request.query.month))
+)));
+app.post("/v1/cards/:id/payments", authenticated(({ userId }, request) => (
+  cards.pay(userId, cardId(request), parseNewPayment(parseBody(request.body)))
+), 201));
+app.delete("/v1/cards/:id/payments/:paymentId", authenticated(({ userId }, request) => (
+  cards.removePayment(userId, cardId(request), paymentId(request))
+), 204));
+
 app.get("/v1/transactions", authenticated(({ userId }, request) => (
-  transactions.month(userId, parseMonth(request.query.month), parseAccountFilter(request.query.account))
+  transactions.month(userId, parseMonth(request.query.month), parseSourceFilter(request.query))
 )));
 app.post("/v1/transactions", authenticated(({ userId }, request) => (
   transactions.create(userId, parseNewTransaction(parseBody(request.body)))

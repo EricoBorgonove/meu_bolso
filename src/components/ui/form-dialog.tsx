@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useState, type ReactNode } from "react";
-import { Pencil, Plus, X } from "lucide-react";
+import { Pencil, Plus, X, type LucideIcon } from "lucide-react";
 import { primaryButtonClass } from "@/components/ui/styles";
 
 interface FormDialogProps {
@@ -9,11 +9,13 @@ interface FormDialogProps {
   /** Texto do botão de criação; sem ele, o gatilho é um ícone de edição. */
   createLabel?: string;
   editLabel?: string;
+  /** Ícone do botão de criação. */
+  icon?: LucideIcon;
   /** O formulário é montado de novo a cada abertura, com valores iniciais limpos. */
   children: (close: () => void) => ReactNode;
 }
 
-export function FormDialog({ title, createLabel, editLabel, children }: FormDialogProps) {
+export function FormDialog({ title, createLabel, editLabel, icon: Icon = Plus, children }: FormDialogProps) {
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
   const [openCount, setOpenCount] = useState(0);
   const close = () => dialog?.close();
@@ -27,7 +29,7 @@ export function FormDialog({ title, createLabel, editLabel, children }: FormDial
     <>
       {createLabel ? (
         <button type="button" onClick={open} className={primaryButtonClass}>
-          <Plus className="h-4 w-4" aria-hidden />
+          <Icon className="h-4 w-4" aria-hidden />
           {createLabel}
         </button>
       ) : (

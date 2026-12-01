@@ -34,7 +34,21 @@ export function formatDatePt(yyyyMmDd: string): string {
   return y && m && d ? `${d}/${m}/${y}` : yyyyMmDd;
 }
 
+/** Data em que vence, no mês "AAAA-MM", uma fatura com vencimento no dia indicado. */
+export function dueDateIn(yyyyMm: string, day: number): string {
+  const [year, month] = yyyyMm.split("-").map(Number);
+  const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return `${yyyyMm}-${String(Math.min(day, last)).padStart(2, "0")}`;
+}
+
 /** Valor como "1234,56" para preencher um campo de dinheiro. */
 export function moneyInput(value: string): string {
   return value.replace(".", ",");
+}
+
+/** Data de hoje no fuso do navegador, em "AAAA-MM-DD". Use só em código que roda no cliente. */
+export function localToday(): string {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }

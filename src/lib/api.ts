@@ -12,7 +12,7 @@ export class ApiUnavailable extends Error {
 
 export async function apiRequest(
   path: string,
-  body?: Record<string, string>,
+  body?: Record<string, string | null>,
   method: "GET" | "POST" | "PATCH" | "DELETE" = body ? "POST" : "GET",
 ) {
   const url = process.env.INTERNAL_API_URL;
@@ -39,9 +39,17 @@ export async function apiRequest(
 }
 
 export async function getPrivateData<T>(path: string): Promise<T> {
+  const data = await findPrivateData<T>(path);
+  if (data === null) throw new ApiUnavailable();
+  return data;
+}
+
+/** Como getPrivateData, mas devolve null quando a API responde 404. */
+export async function findPrivateData<T>(path: string): Promise<T | null> {
   if (!(await cookies()).has(sessionCookieName)) redirect("/auth/login");
   const response = await apiRequest(path);
   if (response.status === 401) redirect("/auth/login");
+  if (response.status === 404) return null;
   if (!response.ok) throw new ApiUnavailable();
   return response.json() as Promise<T>;
 }

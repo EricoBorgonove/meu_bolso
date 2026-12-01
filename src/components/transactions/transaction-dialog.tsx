@@ -7,24 +7,28 @@ import {
   updateTransactionAction,
 } from "@/actions/transactions";
 import { FormDialog } from "@/components/ui/form-dialog";
-import { FormError, SubmitButton } from "@/components/ui/form-parts";
+import { FormError, MoneyField, SubmitButton } from "@/components/ui/form-parts";
 import { fieldClass, labelClass, primaryButtonClass } from "@/components/ui/styles";
 import { useFormAction } from "@/components/ui/use-form-action";
+import { localToday, moneyInput } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { Account, Category, Transaction } from "@/types/finance";
+import type { Account, Category, CreditCard, Transaction } from "@/types/finance";
 
 interface TransactionDialogProps {
   accounts: Account[];
+  cards: CreditCard[];
   categories: Category[];
   transaction?: Transaction;
   /** Mês exibido na tela; a data padrão de um novo lançamento cai nele. */
   monthKey?: string;
-  /** Conta pré-selecionada em um novo lançamento. */
-  accountId?: string;
+  /** Origem pré-selecionada em um novo lançamento: "account:<id>" ou "card:<id>". */
+  source?: string;
+  /** Texto do botão de criação. */
+  createLabel?: string;
 }
 
-export function TransactionDialog({ accounts, transaction, ...props }: TransactionDialogProps) {
-  if (!transaction && accounts.length === 0) {
+export function TransactionDialog({ transaction, createLabel = "Novo lançamento", ...props }: TransactionDialogProps) {
+  if (!transaction && props.accounts.length === 0 && props.cards.length === 0) {
     return (
       <Link href="/contas" className={primaryButtonClass}>
         Crie uma conta para lançar
@@ -33,26 +37,21 @@ export function TransactionDialog({ accounts, transaction, ...props }: Transacti
   }
   return (
     <FormDialog
-      title={transaction ? "Editar lançamento" : "Novo lançamento"}
-      createLabel={transaction ? undefined : "Novo lançamento"}
+      title={transaction ? "Editar lançamento" : createLabel}
+      createLabel={transaction ? undefined : createLabel}
       editLabel={`Editar ${transaction?.description ?? "lançamento"}`}
     >
-      {(close) => (
-        <TransactionForm accounts={accounts} transaction={transaction} onDone={close} {...props} />
-      )}
+      {(close) => <TransactionForm transaction={transaction} onDone={close} {...props} />}
     </FormDialog>
   );
 }
 
-function localToday() {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
 function TransactionForm({
-  accounts, categories, transaction, monthKey, accountId, onDone,
-}: TransactionDialogProps & { onDone: () => void }) {
+  accounts, cards, categories, transaction, monthKey, source, onDone,
+}: Omit<TransactionDialogProps, "createLabel"> & { onDone: () => void }) {
+  const initialSource = transaction
+    ? transaction.cardId ? `card:${transaction.cardId}` : `account:${transaction.accountId}`
+    : source ?? (accounts[0] ? `account:${accounts[0].id}` : `card:${cards[0]?.id}`);
   const [type, setType] = useState<Category["type"]>(transaction?.type ?? "expense");
   // O formulário só é montado no navegador, ao abrir o diálogo; a data local é segura aqui.
   const [defaultDate] = useState(() => {
@@ -66,7 +65,11 @@ function TransactionForm({
   );
   const options = categories.filter((category) => category.type === type);
   const defaultCategory = options.find(({ id }) => id === transaction?.categoryId)?.id ?? options[0]?.id;
-  const defaultAccount = transaction?.accountId ?? accountId ?? accounts[0]?.id;
+  // Cartão de crédito só recebe despesas; numa receita, a origem volta para a primeira conta.
+  const usableCards = type === "expense" ? cards : [];
+  const defaultSource = type === "income" && initialSource.startsWith("card:")
+    ? `account:${accounts[0]?.id}`
+    : initialSource;
 
   return (
     <form action={formAction} className="space-y-4 px-5 py-4">
@@ -99,21 +102,12 @@ function TransactionForm({
       </fieldset>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1">
-          <label htmlFor="tx-amount" className={labelClass}>Valor (R$)</label>
-          <input
-            id="tx-amount"
-            name="amount"
-            inputMode="decimal"
-            autoComplete="off"
-            required
-            placeholder="0,00"
-            pattern="\s*\d{1,3}(\.?\d{3})*([,.]\d{1,2})?\s*"
-            title="Use até duas casas decimais, por exemplo 1.234,56"
-            defaultValue={transaction?.amount.replace(".", ",")}
-            className={fieldClass}
-          />
-        </div>
+        <MoneyField
+          id="tx-amount"
+          name="amount"
+          label="Valor (R$)"
+          defaultValue={transaction && moneyInput(transaction.amount)}
+        />
         <div className="space-y-1">
           <label htmlFor="tx-date" className={labelClass}>Data</label>
           <input id="tx-date" name="date" type="date" required defaultValue={defaultDate} className={fieldClass} />
@@ -121,14 +115,28 @@ function TransactionForm({
       </div>
 
       <div className="space-y-1">
-        <label htmlFor="tx-account" className={labelClass}>
-          {type === "income" ? "Entra na conta" : "Sai da conta"}
+        <label htmlFor="tx-source" className={labelClass}>
+          {type === "income" ? "Entra na conta" : "Pago com"}
         </label>
-        <select id="tx-account" name="accountId" required defaultValue={defaultAccount} className={fieldClass}>
-          {accounts.map((account) => (
-            <option key={account.id} value={account.id}>{account.name}</option>
-          ))}
+        <select key={type} id="tx-source" name="source" required defaultValue={defaultSource} className={fieldClass}>
+          <optgroup label="Contas">
+            {accounts.map((account) => (
+              <option key={account.id} value={`account:${account.id}`}>{account.name}</option>
+            ))}
+          </optgroup>
+          {usableCards.length > 0 ? (
+            <optgroup label="Cartões de crédito">
+              {usableCards.map((card) => (
+                <option key={card.id} value={`card:${card.id}`}>{card.name}</option>
+              ))}
+            </optgroup>
+          ) : null}
         </select>
+        {type === "expense" && cards.length > 0 ? (
+          <p className="text-xs text-slate-500">
+            No cartão, a compra entra na fatura e só sai da conta quando a fatura for paga.
+          </p>
+        ) : null}
       </div>
 
       <div className="space-y-1">

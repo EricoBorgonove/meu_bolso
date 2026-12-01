@@ -11,7 +11,7 @@ const unavailable = "Serviço temporariamente indisponível. Tente novamente.";
 export async function mutate(
   path: string | null,
   method: "POST" | "PATCH" | "DELETE",
-  body?: Record<string, string>,
+  body?: Record<string, string | null>,
 ): Promise<FormState> {
   if (!(await cookies()).has(sessionCookieName)) redirect("/auth/login");
   if (!path) return { error: "Registro não encontrado." };
@@ -34,6 +34,12 @@ export async function mutate(
 export function resourcePath(base: string, formData: FormData) {
   const id = String(formData.get("id") ?? "");
   return /^[0-9a-f-]{36}$/i.test(id) ? `${base}/${id}` : null;
+}
+
+/** Lê "account:<id>" ou "card:<id>" e devolve a origem no formato da API. */
+export function sourceFields(formData: FormData, name = "source") {
+  const [kind, id = ""] = field(formData, name).split(":");
+  return kind === "card" ? { accountId: null, cardId: id } : { accountId: id, cardId: null };
 }
 
 export function field(formData: FormData, name: string) {

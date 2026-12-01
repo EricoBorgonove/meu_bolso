@@ -9,16 +9,17 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { cardClass } from "@/components/ui/styles";
 import { getPrivateData } from "@/lib/api";
-import { formatMonthLabelPt, formatMonthShortPt } from "@/lib/format";
+import { dueDateIn, formatDatePt, formatMonthLabelPt, formatMonthShortPt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
-  accountTypeLabels, type Account, type BudgetsData, type Category, type DashboardData,
+  accountTypeLabels, type Account, type BudgetsData, type Category, type CreditCard, type DashboardData,
 } from "@/types/finance";
 
 export default async function DashboardPage() {
-  const [data, accounts, categories, { budgets }] = await Promise.all([
+  const [data, accounts, cards, categories, { budgets }] = await Promise.all([
     getPrivateData<DashboardData>("/v1/dashboard"),
     getPrivateData<Account[]>("/v1/accounts"),
+    getPrivateData<CreditCard[]>("/v1/cards"),
     getPrivateData<Category[]>("/v1/categories"),
     getPrivateData<BudgetsData>("/v1/budgets"),
   ]);
@@ -41,14 +42,16 @@ export default async function DashboardPage() {
     <div className="space-y-6 sm:space-y-8">
       <PageHeader
         title="Painel"
-        action={<TransactionDialog accounts={accounts} categories={categories} monthKey={data.monthKey} />}
+        action={
+          <TransactionDialog accounts={accounts} cards={cards} categories={categories} monthKey={data.monthKey} />
+        }
       />
 
       <section className="grid gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <StatCard
           title="Saldo (todas as contas)"
           value={data.balance}
-          hint="Saldos iniciais + receitas − despesas"
+          hint="Soma das contas; compras no cartão saem ao pagar a fatura"
           icon={<Scale className="h-5 w-5 text-emerald-600" aria-hidden />}
         />
         <StatCard
@@ -88,7 +91,7 @@ export default async function DashboardPage() {
               <ListRow
                 key={account.id}
                 title={
-                  <Link href={`/transacoes?account=${account.id}`} className="hover:underline">
+                  <Link href={`/transacoes?source=account:${account.id}`} className="hover:underline">
                     {account.name}
                   </Link>
                 }
@@ -120,6 +123,33 @@ export default async function DashboardPage() {
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
+        <section className={cardClass}>
+          <div className="flex items-center justify-between gap-2 border-b border-emerald-50 px-4 py-3">
+            <h2 className="text-base font-semibold text-emerald-950">Faturas atuais</h2>
+            <Link href="/cartoes" className="text-sm font-medium text-emerald-700 hover:underline">
+              Cartões
+            </Link>
+          </div>
+          {cards.length === 0 ? (
+            <EmptyState>Nenhum cartão cadastrado.</EmptyState>
+          ) : (
+            <ul className="divide-y divide-emerald-50">
+              {cards.map((card) => (
+                <ListRow
+                  key={card.id}
+                  title={
+                    <Link href={`/cartoes/${card.id}`} className="hover:underline">
+                      {card.name}
+                    </Link>
+                  }
+                  subtitle={`Em aberto · vence ${formatDatePt(dueDateIn(card.currentInvoice, card.dueDay))}`}
+                  value={<Money value={card.currentInvoiceTotal} />}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+
         <section className={cardClass}>
           <div className="flex items-center justify-between gap-2 border-b border-emerald-50 px-4 py-3">
             <h2 className="text-base font-semibold text-emerald-950">Orçamentos do mês</h2>

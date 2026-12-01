@@ -5,6 +5,7 @@ import { deleteTransactionAction } from "@/actions/transactions";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { DeleteButton } from "@/components/ui/delete-button";
 import { EmptyState, ListRow } from "@/components/ui/list-row";
+import { monthParam } from "@/components/ui/month-nav";
 import { Money } from "@/components/ui/money";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
@@ -12,7 +13,7 @@ import { cardClass, filterClass, secondaryButtonClass } from "@/components/ui/st
 import { getPrivateData } from "@/lib/api";
 import { formatDatePt, formatMonthLabelPt, shiftMonth } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { Account, Category, TransactionsMonth } from "@/types/finance";
+import type { Account, Category, CreditCard, TransactionsMonth } from "@/types/finance";
 
 export const metadata: Metadata = { title: "Transações" };
 
@@ -27,26 +28,37 @@ export default async function TransacoesPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const month = typeof params.month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month) ? params.month : "";
-  const [accounts, categories] = await Promise.all([
+  const month = monthParam(params.month);
+  const [accounts, cards, categories] = await Promise.all([
     getPrivateData<Account[]>("/v1/accounts"),
+    getPrivateData<CreditCard[]>("/v1/cards"),
     getPrivateData<Category[]>("/v1/categories"),
   ]);
-  const account = accounts.find(({ id }) => id === params.account);
+  // Filtro por origem: ?source=account:<id> ou ?source=card:<id>.
+  const [kind, sourceId] = typeof params.source === "string" ? params.source.split(":") : [];
+  const account = kind === "account" ? accounts.find(({ id }) => id === sourceId) : undefined;
+  const card = kind === "card" ? cards.find(({ id }) => id === sourceId) : undefined;
+  const source = account ? `account:${account.id}` : card ? `card:${card.id}` : undefined;
   const data = await getPrivateData<TransactionsMonth>(
-    `/v1/transactions${queryString({ month, account: account?.id })}`,
+    `/v1/transactions${queryString({ month, account: account?.id, card: card?.id })}`,
   );
-  const { monthKey, transactions } = data;
+  const { monthKey, transactions, payments } = data;
   const monthHref = (delta: number) =>
-    `/transacoes${queryString({ month: shiftMonth(monthKey, delta), account: account?.id })}`;
+    `/transacoes${queryString({ month: shiftMonth(monthKey, delta), source })}`;
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Transações"
-        description={`${account ? `${account.name} · ` : ""}${formatMonthLabelPt(monthKey)}`}
+        description={`${(account ?? card) ? `${(account ?? card)?.name} · ` : ""}${formatMonthLabelPt(monthKey)}`}
         action={
-          <TransactionDialog accounts={accounts} categories={categories} monthKey={monthKey} accountId={account?.id} />
+          <TransactionDialog
+            accounts={accounts}
+            cards={cards}
+            categories={categories}
+            monthKey={monthKey}
+            source={source}
+          />
         }
       />
 
@@ -54,7 +66,7 @@ export default async function TransacoesPage({
         <Link href={monthHref(-1)} aria-label="Mês anterior" className={cn(secondaryButtonClass, "shrink-0 p-2.5")}>
           <ChevronLeft className="h-4 w-4" aria-hidden />
         </Link>
-        <form action="/transacoes" className="flex min-w-0 flex-1 flex-wrap gap-2" key={`${monthKey}-${account?.id}`}>
+        <form action="/transacoes" className="flex min-w-0 flex-1 flex-wrap gap-2" key={`${monthKey}-${source}`}>
           <label htmlFor="month" className="sr-only">Mês</label>
           <input
             id="month"
@@ -64,12 +76,21 @@ export default async function TransacoesPage({
             required
             className={cn(filterClass, "min-w-0 flex-1 basis-36")}
           />
-          <label htmlFor="account" className="sr-only">Conta</label>
-          <select id="account" name="account" defaultValue={account?.id ?? ""} className={cn(filterClass, "min-w-0 flex-1 basis-40")}>
-            <option value="">Todas as contas</option>
-            {accounts.map(({ id, name }) => (
-              <option key={id} value={id}>{name}</option>
-            ))}
+          <label htmlFor="source" className="sr-only">Conta ou cartão</label>
+          <select id="source" name="source" defaultValue={source ?? ""} className={cn(filterClass, "min-w-0 flex-1 basis-40")}>
+            <option value="">Todas as contas e cartões</option>
+            <optgroup label="Contas">
+              {accounts.map(({ id, name }) => (
+                <option key={id} value={`account:${id}`}>{name}</option>
+              ))}
+            </optgroup>
+            {cards.length > 0 ? (
+              <optgroup label="Cartões de crédito">
+                {cards.map(({ id, name }) => (
+                  <option key={id} value={`card:${id}`}>{name}</option>
+                ))}
+              </optgroup>
+            ) : null}
           </select>
           <button type="submit" className={cn(secondaryButtonClass, "flex-1 sm:flex-none")}>Filtrar</button>
         </form>
@@ -96,7 +117,9 @@ export default async function TransacoesPage({
                   key={row.id}
                   color={row.categoryColor}
                   title={label}
-                  subtitle={`${formatDatePt(row.date)} · ${row.categoryName ?? "Sem categoria"} · ${row.accountName}`}
+                  subtitle={`${formatDatePt(row.date)} · ${row.categoryName ?? "Sem categoria"} · ${
+                    row.accountName ?? `cartão ${row.cardName}`
+                  }`}
                   value={
                     <span className={row.type === "income" ? "text-emerald-700" : "text-rose-700"}>
                       <Money value={row.amount} prefix={row.type === "income" ? "+ " : "− "} />
@@ -104,7 +127,7 @@ export default async function TransacoesPage({
                   }
                   actions={
                     <>
-                      <TransactionDialog accounts={accounts} categories={categories} transaction={row} />
+                      <TransactionDialog accounts={accounts} cards={cards} categories={categories} transaction={row} />
                       <DeleteButton
                         id={row.id}
                         label={label}
@@ -119,6 +142,31 @@ export default async function TransacoesPage({
           </ul>
         )}
       </section>
+
+      {payments.length > 0 ? (
+        <section className={cardClass}>
+          <div className="border-b border-emerald-50 px-4 py-3">
+            <h2 className="text-base font-semibold text-emerald-950">Pagamentos de fatura</h2>
+            <p className="text-xs text-slate-500">
+              Saem do saldo da conta, mas não somam nas despesas: as compras já contaram no mês em que foram feitas.
+            </p>
+          </div>
+          <ul className="divide-y divide-emerald-50">
+            {payments.map((payment) => (
+              <ListRow
+                key={payment.id}
+                title={
+                  <Link href={`/cartoes/${payment.cardId}?month=${payment.invoiceMonth}`} className="hover:underline">
+                    Fatura {payment.cardName} · {formatMonthLabelPt(payment.invoiceMonth)}
+                  </Link>
+                }
+                subtitle={`${formatDatePt(payment.date)} · ${payment.accountName}`}
+                value={<span className="text-slate-700"><Money value={payment.amount} prefix="− " /></span>}
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

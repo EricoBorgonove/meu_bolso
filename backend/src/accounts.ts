@@ -35,23 +35,31 @@ export function parseAccountPatch(body: Fields) {
 function constraint(error: unknown): never {
   const code = (error as { code?: string }).code;
   if (code === "23505") conflict("Já existe uma conta com este nome.");
-  if (code === "23503") conflict("Esta conta tem lançamentos. Exclua ou mova os lançamentos antes de excluí-la.");
+  if (code === "23503") conflict("Esta conta tem lançamentos ou pagamentos de fatura. Exclua ou mova-os antes de excluí-la.");
   throw error;
 }
 
+/** Saldo = saldo inicial + receitas − despesas da conta − faturas de cartão pagas com ela. */
 const accountSelect = `
   SELECT a.id, a.name, a.type, a.initial_balance::text AS "initialBalance",
-         (a.initial_balance + COALESCE(sum(CASE t.type WHEN 'income' THEN t.amount ELSE -t.amount END), 0))::text
-           AS balance,
-         count(t.id)::int AS "transactionCount"
+         (a.initial_balance + flows.total - payments.total)::text AS balance,
+         flows.count AS "transactionCount"
   FROM accounts a
-  LEFT JOIN transactions t ON (t.user_id, t.account_id) = (a.user_id, a.id)
+  CROSS JOIN LATERAL (
+    SELECT COALESCE(sum(CASE type WHEN 'income' THEN amount ELSE -amount END), 0.00) AS total,
+           count(*)::int AS count
+    FROM transactions WHERE (user_id, account_id) = (a.user_id, a.id)
+  ) flows
+  CROSS JOIN LATERAL (
+    SELECT COALESCE(sum(amount), 0.00) AS total
+    FROM card_payments WHERE (user_id, account_id) = (a.user_id, a.id)
+  ) payments
 `;
 
 export function createAccounts(pool: Pool) {
   async function findOne(userId: string, id: string) {
     const { rows: [row] } = await pool.query(
-      `${accountSelect} WHERE a.user_id = $1 AND a.id = $2 GROUP BY a.id`,
+      `${accountSelect} WHERE a.user_id = $1 AND a.id = $2`,
       [userId, id],
     );
     if (!row) notFound("Conta não encontrada.");
@@ -61,7 +69,7 @@ export function createAccounts(pool: Pool) {
   return {
     async list(userId: string) {
       const { rows } = await pool.query(
-        `${accountSelect} WHERE a.user_id = $1 GROUP BY a.id ORDER BY lower(a.name), a.id`,
+        `${accountSelect} WHERE a.user_id = $1 ORDER BY lower(a.name), a.id`,
         [userId],
       );
       return rows;

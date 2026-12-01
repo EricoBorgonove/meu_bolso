@@ -32,7 +32,7 @@ export default async function ContasPage() {
               <ListRow
                 key={account.id}
                 title={
-                  <Link href={`/transacoes?account=${account.id}`} className="hover:text-emerald-800 hover:underline">
+                  <Link href={`/transacoes?source=account:${account.id}`} className="hover:text-emerald-800 hover:underline">
                     {account.name}
                   </Link>
                 }

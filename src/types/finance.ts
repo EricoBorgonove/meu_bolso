@@ -14,8 +14,13 @@ export interface Transaction {
   description: string | null;
   type: "income" | "expense";
   amount: string;
-  accountId: string;
-  accountName: string;
+  /** Origem: uma conta ou um cartão de crédito (só despesas). */
+  accountId: string | null;
+  accountName: string | null;
+  cardId: string | null;
+  cardName: string | null;
+  /** Fatura (mês do vencimento, AAAA-MM) de uma compra no cartão. */
+  invoiceMonth: string | null;
   categoryId: string | null;
   categoryName: string | null;
   categoryColor: string | null;
@@ -27,6 +32,53 @@ export interface TransactionsMonth {
   expense: string;
   balance: string;
   transactions: Transaction[];
+  /** Pagamentos de fatura no mês; não entram nos totais, pois as compras já contaram. */
+  payments: CardPayment[];
+}
+
+export interface CardPayment {
+  id: string;
+  date: string;
+  amount: string;
+  invoiceMonth: string;
+  cardId: string;
+  cardName: string;
+  accountId: string;
+  accountName: string;
+}
+
+export interface CreditCard {
+  id: string;
+  name: string;
+  limit: string;
+  closingDay: number;
+  dueDay: number;
+  /** Compras ainda não pagas, de todas as faturas. */
+  used: string;
+  available: string;
+  currentInvoice: string;
+  currentInvoiceTotal: string;
+  transactionCount: number;
+}
+
+export const invoiceStatusLabels = {
+  open: "Aberta",
+  closed: "Fechada",
+  paid: "Paga",
+  overdue: "Vencida",
+} as const;
+
+export interface Invoice {
+  card: CreditCard;
+  monthKey: string;
+  closingDate: string;
+  dueDate: string;
+  status: keyof typeof invoiceStatusLabels;
+  total: string;
+  paid: string;
+  remaining: string;
+  transactions: Transaction[];
+  payments: CardPayment[];
 }
 
 export interface Category {

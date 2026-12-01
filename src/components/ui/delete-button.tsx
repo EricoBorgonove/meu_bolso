@@ -8,10 +8,12 @@ interface DeleteButtonProps {
   id: string;
   label: string;
   confirmMessage: string;
+  /** Campos ocultos adicionais, como o id do registro pai. */
+  extraFields?: Record<string, string>;
   action: (previous: FormState, formData: FormData) => Promise<FormState>;
 }
 
-export function DeleteButton({ id, label, confirmMessage, action }: DeleteButtonProps) {
+export function DeleteButton({ id, label, confirmMessage, extraFields = {}, action }: DeleteButtonProps) {
   const [state, formAction, pending] = useFormAction(action);
 
   return (
@@ -23,6 +25,9 @@ export function DeleteButton({ id, label, confirmMessage, action }: DeleteButton
       className="inline-flex items-center"
     >
       <input type="hidden" name="id" value={id} />
+      {Object.entries(extraFields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       <button
         type="submit"
         disabled={pending}

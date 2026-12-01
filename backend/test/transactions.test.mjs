@@ -70,7 +70,8 @@ test("lançamentos: criar, editar, excluir, filtrar por mês e conta e isolar us
       { ...created, id: undefined, categoryColor: undefined },
       {
         id: undefined, type: "expense", amount: "45.90", date: "2026-03-15",
-        accountId: walletA.id, accountName: "Carteira", categoryId: foodA,
+        accountId: walletA.id, accountName: "Carteira", cardId: null, cardName: null, invoiceMonth: null,
+        categoryId: foodA,
         categoryName: "Alimentação", categoryColor: undefined, description: "Mercado",
       },
     );
@@ -97,6 +98,7 @@ test("lançamentos: criar, editar, excluir, filtrar por mês e conta e isolar us
     const marchBank = await json(await request(`transactions?month=2026-03&account=${bank.id}`, { cookie: a }), 200);
     assert.deepEqual(marchBank.transactions.map(({ id }) => id), [salary.id]);
     assert.equal(marchBank.expense, "0.00");
+    assert.deepEqual(marchBank.payments, []);
 
     const updated = await json(await request(`transactions/${created.id}`, {
       method: "PATCH", cookie: a, body: { amount: "50", description: "Feira", accountId: bank.id },
