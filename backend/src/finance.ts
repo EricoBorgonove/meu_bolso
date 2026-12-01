@@ -25,8 +25,9 @@ export function createFinanceQueries(pool: Pool, timeZone: string) {
           GROUP BY 1, 2
         )
         SELECT to_char(clock.month, 'YYYY-MM') AS "monthKey",
-               (SELECT COALESCE(sum(CASE type WHEN 'income' THEN amount ELSE -amount END), 0.00)::text
-                FROM transactions WHERE user_id = $1) AS balance,
+               ((SELECT COALESCE(sum(initial_balance), 0.00) FROM accounts WHERE user_id = $1)
+                + (SELECT COALESCE(sum(CASE type WHEN 'income' THEN amount ELSE -amount END), 0.00)
+                   FROM transactions WHERE user_id = $1))::text AS balance,
                COALESCE(current.income, 0.00)::text AS "monthIncome",
                COALESCE(current.expense, 0.00)::text AS "monthExpense",
                (COALESCE(current.income, 0.00) - COALESCE(current.expense, 0.00))::text AS "monthResult",

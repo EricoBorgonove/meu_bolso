@@ -1,10 +1,14 @@
 import express, { type ErrorRequestHandler, type Request, type Response } from "express";
+import { createAccounts, parseAccountPatch, parseNewAccount } from "./accounts.js";
 import { createAuth } from "./auth.js";
+import { createCategories } from "./categories.js";
 import { createPool } from "./db.js";
 import { createFinanceQueries } from "./finance.js";
+import { HttpError, notFound } from "./http.js";
 import {
-  createTransactionCommands, HttpError, isId, parseMonth, parseNewTransaction, parseTransactionPatch,
+  createTransactions, parseAccountFilter, parseNewTransaction, parseTransactionPatch,
 } from "./transactions.js";
+import { isId, parseBody, parseMonth } from "./validation.js";
 
 const port = Number(process.env.PORT ?? 4000);
 const host = process.env.HOST ?? "127.0.0.1";
@@ -15,7 +19,9 @@ const pool = createPool();
 pool.on("error", (error) => console.error("Conexão ociosa do PostgreSQL:", error.name));
 const auth = createAuth(pool, process.env.SESSION_SECRET ?? "");
 const finance = createFinanceQueries(pool, timeZone);
-const transactions = createTransactionCommands(pool, timeZone);
+const accounts = createAccounts(pool);
+const categories = createCategories(pool);
+const transactions = createTransactions(pool, timeZone);
 
 const app = express();
 app.disable("x-powered-by");
@@ -34,6 +40,8 @@ app.post("/v1/auth/login", auth.login);
 app.post("/v1/auth/logout", auth.logout);
 
 type Session = NonNullable<Awaited<ReturnType<typeof auth.getSession>>>;
+
+/** Exige sessão válida; a resposta é o valor retornado, com 204 sem corpo quando indicado. */
 function authenticated(load: (session: Session, request: Request) => unknown, status = 200) {
   return async (request: Request, response: Response) => {
     const session = await auth.getSession(request);
@@ -46,28 +54,42 @@ function authenticated(load: (session: Session, request: Request) => unknown, st
     else response.status(status).json(result);
   };
 }
-function transactionId(request: Request) {
+
+function routeId(request: Request, message: string) {
   const id = String(request.params.id);
-  if (!isId(id)) throw new HttpError(404, "Lançamento não encontrado.");
-  return id;
+  return isId(id) ? id.toLowerCase() : notFound(message);
 }
+const accountId = (request: Request) => routeId(request, "Conta não encontrada.");
+const transactionId = (request: Request) => routeId(request, "Lançamento não encontrado.");
 
 app.get("/v1/auth/session", authenticated((session) => session));
 app.get("/v1/dashboard", authenticated(({ userId }) => finance.dashboard(userId)));
+app.get("/v1/budgets", authenticated(({ userId }) => finance.budgets(userId)));
+app.get("/v1/categories", authenticated(({ userId }) => categories.list(userId)));
+
+app.get("/v1/accounts", authenticated(({ userId }) => accounts.list(userId)));
+app.post("/v1/accounts", authenticated(({ userId }, request) => (
+  accounts.create(userId, parseNewAccount(parseBody(request.body)))
+), 201));
+app.patch("/v1/accounts/:id", authenticated(({ userId }, request) => (
+  accounts.update(userId, accountId(request), parseAccountPatch(parseBody(request.body)))
+)));
+app.delete("/v1/accounts/:id", authenticated(({ userId }, request) => (
+  accounts.remove(userId, accountId(request))
+), 204));
+
 app.get("/v1/transactions", authenticated(({ userId }, request) => (
-  transactions.month(userId, parseMonth(request.query.month))
+  transactions.month(userId, parseMonth(request.query.month), parseAccountFilter(request.query.account))
 )));
 app.post("/v1/transactions", authenticated(({ userId }, request) => (
-  transactions.create(userId, parseNewTransaction(request.body))
+  transactions.create(userId, parseNewTransaction(parseBody(request.body)))
 ), 201));
 app.patch("/v1/transactions/:id", authenticated(({ userId }, request) => (
-  transactions.update(userId, transactionId(request), parseTransactionPatch(request.body))
+  transactions.update(userId, transactionId(request), parseTransactionPatch(parseBody(request.body)))
 )));
 app.delete("/v1/transactions/:id", authenticated(({ userId }, request) => (
   transactions.remove(userId, transactionId(request))
 ), 204));
-app.get("/v1/categories", authenticated(({ userId }) => transactions.categories(userId)));
-app.get("/v1/budgets", authenticated(({ userId }) => finance.budgets(userId)));
 
 const handleError: ErrorRequestHandler = (error, _request, response, _next) => {
   if (error instanceof HttpError) {

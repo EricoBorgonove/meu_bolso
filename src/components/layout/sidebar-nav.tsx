@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   CreditCard,
+  Landmark,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { href: "/dashboard", label: "Painel", icon: LayoutDashboard },
   { href: "/transacoes", label: "Transações", icon: Wallet },
+  { href: "/contas", label: "Contas", icon: Landmark },
   { href: "/orcamentos", label: "Orçamentos", icon: PiggyBank },
   { href: "/cartoes", label: "Cartões", icon: CreditCard },
 ] as const;

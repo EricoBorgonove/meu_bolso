@@ -14,6 +14,8 @@ export interface Transaction {
   description: string | null;
   type: "income" | "expense";
   amount: string;
+  accountId: string;
+  accountName: string;
   categoryId: string | null;
   categoryName: string | null;
   categoryColor: string | null;
@@ -33,6 +35,27 @@ export interface Category {
   type: "income" | "expense";
   color: string | null;
 }
+
+export const accountTypeLabels = {
+  checking: "Conta corrente",
+  savings: "Poupança",
+  wallet: "Carteira",
+  investment: "Investimentos",
+  other: "Outra",
+} as const;
+
+export type AccountType = keyof typeof accountTypeLabels;
+
+export interface Account {
+  id: string;
+  name: string;
+  type: AccountType;
+  initialBalance: string;
+  balance: string;
+  transactionCount: number;
+}
+
+export type FormState = { error: string } | { ok: true } | null;
 
 export interface BudgetsData {
   monthKey: string;

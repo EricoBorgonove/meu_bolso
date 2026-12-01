@@ -2,7 +2,9 @@
 
 Aplicativo de controle financeiro pessoal em português. O frontend Next.js exibe o painel, os lançamentos e os orçamentos. A API Node.js com Express autentica as contas e grava e consulta os dados no PostgreSQL.
 
-Na tela **Transações**, o botão **Novo lançamento** registra receitas e despesas com tipo, valor, data, categoria e descrição. O mesmo botão aparece no **Painel**. Cada lançamento pode ser editado ou excluído, e a exclusão pede confirmação. A tela filtra por mês e mostra as receitas, as despesas e o saldo do mês. Cada conta nova recebe categorias padrão: Salário e Outras receitas para receitas; Alimentação, Transporte, Moradia, Lazer, Saúde, Educação e Outras despesas para despesas. A migração `002` cria essas categorias também para as contas já existentes. O cadastro de orçamentos pela interface fica para uma próxima etapa.
+Na tela **Contas**, você cadastra onde o dinheiro fica: conta corrente, poupança, carteira, investimentos ou outra. Cada conta tem um saldo inicial, que pode ser negativo, e um saldo atual calculado a partir dos lançamentos. Toda conta nova começa com a conta **Carteira**. Uma conta só pode ser excluída quando não tem lançamentos.
+
+Na tela **Transações**, o botão **Novo lançamento** registra receitas e despesas com tipo, valor, data, conta, categoria e descrição. Toda receita entra em uma conta e toda despesa sai de uma conta. O mesmo botão aparece no **Painel**. Cada lançamento pode ser editado ou excluído, e a exclusão pede confirmação. A tela filtra por mês e por conta e mostra as receitas, as despesas e o saldo do mês. O **Painel** mostra o saldo de cada conta, e o saldo total soma os saldos iniciais com os lançamentos. Cada conta nova recebe categorias padrão: Salário e Outras receitas para receitas; Alimentação, Transporte, Moradia, Lazer, Saúde, Educação e Outras despesas para despesas. A migração `002` cria essas categorias também para os usuários já existentes. A migração `003` cria a conta Carteira para cada usuário existente e associa a ela todos os lançamentos anteriores. O cadastro de orçamentos pela interface fica para uma próxima etapa.
 
 ## Instalação na VPS
 
@@ -20,7 +22,7 @@ docker compose ps -a
 docker compose logs migrate
 ```
 
-O serviço `migrate` deve encerrar com código 0. A API usa um papel de banco limitado. Ele cria e consulta contas, grava lançamentos e categorias e lê orçamentos. Só o processo de migração tem permissão de alterar o esquema.
+O serviço `migrate` deve encerrar com código 0. A API usa um papel de banco limitado. Ele cria e consulta usuários, grava contas, lançamentos e categorias e lê orçamentos. Só o processo de migração tem permissão de alterar o esquema.
 
 O frontend atende em `127.0.0.1:3000` no host. A API e o PostgreSQL ficam nas redes internas. Aponte o proxy reverso para o frontend. Exemplo de configuração dentro de um servidor HTTPS Nginx existente:
 
@@ -85,18 +87,26 @@ O frontend está na raiz e o backend em `backend/`. Execute `npm ci`, `npm run l
 
 O backend pode rodar fora do Docker. Use `DATABASE_URL` ou as variáveis padrão do PostgreSQL (`PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`). Aplique `npm run db:migrate` com o papel de migração. Inicie com `npm start`, o papel da aplicação e um `SESSION_SECRET` de pelo menos 32 bytes. A API escuta em `127.0.0.1:4000` por padrão.
 
-O teste de integração requer instâncias **descartáveis** da API e do PostgreSQL. Use a URL da API em `TEST_API_URL` e a conexão de migração do banco de teste em `TEST_DATABASE_URL`. Em `backend/`, execute `npm test`. Os testes registram contas, criam, editam e excluem lançamentos, verificam a validação e o isolamento entre contas e removem as contas de teste no final.
+O teste de integração requer instâncias **descartáveis** da API e do PostgreSQL. Use a URL da API em `TEST_API_URL` e a conexão de migração do banco de teste em `TEST_DATABASE_URL`. Em `backend/`, execute `npm test`. Os testes registram usuários e criam, editam e excluem contas e lançamentos. Eles verificam a validação, os saldos e o isolamento entre usuários e removem os usuários de teste no final.
 
 ### Rotas da API
 
-Todas as rotas abaixo exigem o cookie de sessão. Elas só leem e alteram dados da conta da sessão. Erros respondem com `{ "error": "mensagem" }`.
+Todas as rotas abaixo exigem o cookie de sessão. Elas só leem e alteram dados do usuário da sessão. Erros respondem com `{ "error": "mensagem" }`.
 
 | Método e rota | Descrição |
 | --- | --- |
-| `GET /v1/categories` | Lista as categorias da conta. |
-| `GET /v1/transactions?month=AAAA-MM` | Lista os lançamentos do mês, com `income`, `expense` e `balance`. Sem `month`, usa o mês corrente em `APP_TIME_ZONE`. |
+| `GET /v1/categories` | Lista as categorias do usuário. |
+| `GET /v1/accounts` | Lista as contas com `initialBalance`, `balance` (saldo atual) e `transactionCount`. |
+| `POST /v1/accounts` | Cria uma conta e responde `201`. |
+| `PATCH /v1/accounts/:id` | Altera os campos enviados. |
+| `DELETE /v1/accounts/:id` | Exclui a conta e responde `204`. Com lançamentos, responde `409`. |
+| `GET /v1/transactions?month=AAAA-MM&account=ID` | Lista os lançamentos do mês, com `income`, `expense` e `balance`. Sem `month`, usa o mês corrente em `APP_TIME_ZONE`. `account` é opcional e restringe a uma conta. |
 | `POST /v1/transactions` | Cria um lançamento e responde `201`. |
 | `PATCH /v1/transactions/:id` | Altera os campos enviados. |
 | `DELETE /v1/transactions/:id` | Exclui o lançamento e responde `204`. |
 
-O corpo de `POST` e `PATCH` aceita `type` (`income` ou `expense`), `amount` (texto como `"1234.56"`, maior que zero, até duas casas), `date` (`AAAA-MM-DD`), `categoryId` (categoria da própria conta, do mesmo tipo) e `description` (opcional, até 200 caracteres). Dados inválidos respondem `400`. Um lançamento de outra conta responde `404`.
+Uma conta tem `name` (até 60 caracteres, sem repetir entre as contas do usuário, senão `409`), `type` (`checking`, `savings`, `wallet`, `investment` ou `other`) e `initialBalance` (texto como `"-50.00"`, opcional, padrão `0`).
+
+Um lançamento tem `type` (`income` ou `expense`), `amount` (texto como `"1234.56"`, maior que zero, até duas casas), `date` (`AAAA-MM-DD`), `accountId` (conta do próprio usuário), `categoryId` (categoria do próprio usuário, do mesmo tipo) e `description` (opcional, até 200 caracteres).
+
+Dados inválidos respondem `400`. Um registro de outro usuário responde `404`.

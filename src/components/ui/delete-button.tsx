@@ -1,22 +1,24 @@
 "use client";
 
-import { useActionState } from "react";
 import { Trash2 } from "lucide-react";
-import { deleteTransactionAction, type TransactionFormState } from "@/app/transacoes/actions";
+import type { FormState } from "@/types/finance";
+import { useFormAction } from "@/components/ui/use-form-action";
 
-export function DeleteTransactionButton({ id, label }: { id: string; label: string }) {
-  const [state, formAction, pending] = useActionState<TransactionFormState, FormData>(
-    deleteTransactionAction,
-    null,
-  );
+interface DeleteButtonProps {
+  id: string;
+  label: string;
+  confirmMessage: string;
+  action: (previous: FormState, formData: FormData) => Promise<FormState>;
+}
+
+export function DeleteButton({ id, label, confirmMessage, action }: DeleteButtonProps) {
+  const [state, formAction, pending] = useFormAction(action);
 
   return (
     <form
       action={formAction}
       onSubmit={(event) => {
-        if (!window.confirm(`Excluir o lançamento "${label}"? Esta ação não pode ser desfeita.`)) {
-          event.preventDefault();
-        }
+        if (!window.confirm(confirmMessage)) event.preventDefault();
       }}
       className="inline-flex items-center"
     >
@@ -30,7 +32,7 @@ export function DeleteTransactionButton({ id, label }: { id: string; label: stri
         <Trash2 className="h-4 w-4" aria-hidden />
       </button>
       {state && "error" in state ? (
-        <span className="text-xs text-rose-700" role="alert">
+        <span className="max-w-40 text-xs text-rose-700" role="alert">
           {state.error}
         </span>
       ) : null}
