@@ -43,9 +43,9 @@ export function FormDialog({ title, createLabel, editLabel, children }: FormDial
       <dialog
         ref={setDialog}
         aria-label={title}
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-emerald-100 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/40"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-emerald-100 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/40"
       >
-        <div className="flex items-center justify-between border-b border-emerald-50 px-5 py-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-emerald-50 bg-white px-5 py-4">
           <h2 className="text-lg font-semibold text-emerald-950">{title}</h2>
           <button
             type="button"

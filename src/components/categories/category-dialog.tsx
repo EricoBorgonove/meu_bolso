@@ -1,6 +1,6 @@
 "use client";
 
-import { createCategoryAction, updateCategoryAction } from "@/app/categorias/actions";
+import { createCategoryAction, updateCategoryAction } from "@/actions/categories";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { FormError, SubmitButton } from "@/components/ui/form-parts";
 import { fieldClass, labelClass } from "@/components/ui/styles";

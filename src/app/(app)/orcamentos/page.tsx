@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { BudgetsData } from "@/types/finance";
 import { Money } from "@/components/ui/money";
+import { PageHeader } from "@/components/ui/page-header";
 import { formatMonthLabelPt } from "@/lib/format";
 import { getPrivateData } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -12,12 +13,10 @@ export default async function OrcamentosPage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold text-emerald-950">Orçamentos do mês</h1>
-        <p className="text-slate-600">
-          Tetos por categoria para {formatMonthLabelPt(monthKey)}.
-        </p>
-      </header>
+      <PageHeader
+        title="Orçamentos do mês"
+        description={`Tetos por categoria para ${formatMonthLabelPt(monthKey)}.`}
+      />
 
       <div className="grid gap-4">
         {budgets.length === 0 ? (

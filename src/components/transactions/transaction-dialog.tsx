@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   createTransactionAction,
   updateTransactionAction,
-} from "@/app/transacoes/actions";
+} from "@/actions/transactions";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { FormError, SubmitButton } from "@/components/ui/form-parts";
 import { fieldClass, labelClass, primaryButtonClass } from "@/components/ui/styles";

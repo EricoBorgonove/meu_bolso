@@ -5,21 +5,15 @@ import { hideValuesCookie } from "@/lib/privacy";
 
 const PrivacyContext = createContext({ hidden: false, toggle: () => {} });
 
+/**
+ * Estado do modo "ocultar valores". O AppShell marca o contêiner das telas com
+ * data-hide-values; o CSS global troca cada <Money> por uma máscara e os gráficos leem o contexto.
+ */
 export function usePrivacy() {
   return useContext(PrivacyContext);
 }
 
-interface PrivacyProviderProps {
-  initialHidden: boolean;
-  className?: string;
-  children: ReactNode;
-}
-
-/**
- * Envolve as telas logadas. Com valores ocultos, marca o contêiner com data-hide-values;
- * o CSS global troca cada <Money> por uma máscara, e os gráficos leem o contexto.
- */
-export function PrivacyProvider({ initialHidden, className, children }: PrivacyProviderProps) {
+export function PrivacyProvider({ initialHidden, children }: { initialHidden: boolean; children: ReactNode }) {
   const [hidden, setHidden] = useState(initialHidden);
 
   function toggle() {
@@ -30,11 +24,5 @@ export function PrivacyProvider({ initialHidden, className, children }: PrivacyP
       : `${hideValuesCookie}=; path=/; max-age=0; samesite=lax`;
   }
 
-  return (
-    <PrivacyContext.Provider value={{ hidden, toggle }}>
-      <div className={className} data-hide-values={hidden ? "" : undefined}>
-        {children}
-      </div>
-    </PrivacyContext.Provider>
-  );
+  return <PrivacyContext.Provider value={{ hidden, toggle }}>{children}</PrivacyContext.Provider>;
 }

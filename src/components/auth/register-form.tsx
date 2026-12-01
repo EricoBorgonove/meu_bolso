@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
-import { registerAction, type AuthFormState } from "@/app/auth/actions";
+import { registerAction, type AuthFormState } from "@/actions/auth";
 
 const MIN_PASSWORD = 8;
 

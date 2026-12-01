@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import { deleteCategoryAction } from "@/app/categorias/actions";
+import { deleteCategoryAction } from "@/actions/categories";
 import { CategoryDialog } from "@/components/categories/category-dialog";
 import { DeleteButton } from "@/components/ui/delete-button";
+import { EmptyState, ListRow } from "@/components/ui/list-row";
+import { PageHeader } from "@/components/ui/page-header";
 import { cardClass } from "@/components/ui/styles";
 import { getPrivateData } from "@/lib/api";
 import type { Category } from "@/types/finance";
@@ -12,6 +14,10 @@ const groups = [
   { type: "expense", title: "Despesas" },
   { type: "income", title: "Receitas" },
 ] as const;
+
+function countLabel(count: number) {
+  return `${count} ${count === 1 ? "lançamento" : "lançamentos"}`;
+}
 
 function deleteMessage({ name, transactionCount }: Category) {
   const effect = transactionCount
@@ -25,13 +31,7 @@ export default async function CategoriasPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-emerald-950">Categorias</h1>
-          <p className="text-slate-600">Organize suas receitas e despesas.</p>
-        </div>
-        <CategoryDialog />
-      </header>
+      <PageHeader title="Categorias" description="Organize suas receitas e despesas." action={<CategoryDialog />} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         {groups.map(({ type, title }) => {
@@ -43,33 +43,27 @@ export default async function CategoriasPage() {
                 <span className="text-xs text-slate-500">{items.length}</span>
               </div>
               {items.length === 0 ? (
-                <p className="px-4 py-8 text-center text-sm text-slate-500">Nenhuma categoria.</p>
+                <EmptyState>Nenhuma categoria.</EmptyState>
               ) : (
                 <ul className="divide-y divide-emerald-50">
                   {items.map((category) => (
-                    <li key={category.id} className="flex items-center gap-3 px-4 py-2.5">
-                      <span
-                        className="h-3 w-3 shrink-0 rounded-full"
-                        style={{ backgroundColor: category.color ?? "#94a3b8" }}
-                        aria-hidden
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-slate-800">{category.name}</p>
-                        <p className="text-xs text-slate-500">
-                          {category.transactionCount}{" "}
-                          {category.transactionCount === 1 ? "lançamento" : "lançamentos"}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center">
-                        <CategoryDialog category={category} />
-                        <DeleteButton
-                          id={category.id}
-                          label={category.name}
-                          action={deleteCategoryAction}
-                          confirmMessage={deleteMessage(category)}
-                        />
-                      </div>
-                    </li>
+                    <ListRow
+                      key={category.id}
+                      color={category.color}
+                      title={category.name}
+                      subtitle={countLabel(category.transactionCount)}
+                      actions={
+                        <>
+                          <CategoryDialog category={category} />
+                          <DeleteButton
+                            id={category.id}
+                            label={category.name}
+                            action={deleteCategoryAction}
+                            confirmMessage={deleteMessage(category)}
+                          />
+                        </>
+                      }
+                    />
                   ))}
                 </ul>
               )}

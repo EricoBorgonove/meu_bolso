@@ -1,6 +1,6 @@
 "use client";
 
-import { createAccountAction, updateAccountAction } from "@/app/contas/actions";
+import { createAccountAction, updateAccountAction } from "@/actions/accounts";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { FormError, SubmitButton } from "@/components/ui/form-parts";
 import { fieldClass, labelClass } from "@/components/ui/styles";
