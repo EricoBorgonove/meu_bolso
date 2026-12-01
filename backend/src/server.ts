@@ -5,6 +5,7 @@ import { createBudgets, parseBudgetPatch, parseNewBudget } from "./budgets.js";
 import { createCards, parseCardPatch, parseNewCard, parseNewPayment } from "./cards.js";
 import { createCategories, parseCategoryPatch, parseNewCategory } from "./categories.js";
 import { createPool } from "./db.js";
+import { createRecurrences, parseNewRecurrence, parseRecurrencePatch } from "./recurrences.js";
 import { createFinanceQueries } from "./finance.js";
 import { HttpError, invalid, notFound } from "./http.js";
 import {
@@ -26,6 +27,7 @@ const categories = createCategories(pool);
 const transactions = createTransactions(pool, timeZone);
 const cards = createCards(pool, timeZone);
 const budgets = createBudgets(pool, timeZone);
+const recurrences = createRecurrences(pool, timeZone);
 
 const app = express();
 app.disable("x-powered-by");
@@ -45,13 +47,19 @@ app.post("/v1/auth/logout", auth.logout);
 
 type Session = NonNullable<Awaited<ReturnType<typeof auth.getSession>>>;
 
-/** Exige sessão válida; a resposta é o valor retornado, com 204 sem corpo quando indicado. */
+/**
+ * Exige sessão válida; a resposta é o valor retornado, com 204 sem corpo quando indicado.
+ * Antes de cada leitura, lança as ocorrências de recorrências que já chegaram.
+ */
 function authenticated(load: (session: Session, request: Request) => unknown, status = 200) {
   return async (request: Request, response: Response) => {
     const session = await auth.getSession(request);
     if (!session) {
       response.status(401).json({ error: "Sessão inválida." });
       return;
+    }
+    if (request.method === "GET" && request.path !== "/v1/auth/session") {
+      await recurrences.materialize(session.userId);
     }
     const result = await load(session, request);
     if (status === 204) response.status(204).end();
@@ -68,6 +76,7 @@ const transactionId = (request: Request) => routeId(request, "Lançamento não e
 const categoryId = (request: Request) => routeId(request, "Categoria não encontrada.");
 const cardId = (request: Request) => routeId(request, "Cartão não encontrado.");
 const budgetId = (request: Request) => routeId(request, "Orçamento não encontrado.");
+const recurrenceId = (request: Request) => routeId(request, "Recorrência não encontrada.");
 const paymentId = (request: Request) => routeId(request, "Pagamento não encontrado.", "paymentId");
 
 app.get("/v1/auth/session", authenticated((session) => session));
@@ -128,6 +137,17 @@ app.post("/v1/cards/:id/payments", authenticated(({ userId }, request) => (
 ), 201));
 app.delete("/v1/cards/:id/payments/:paymentId", authenticated(({ userId }, request) => (
   cards.removePayment(userId, cardId(request), paymentId(request))
+), 204));
+
+app.get("/v1/recurrences", authenticated(({ userId }) => recurrences.list(userId)));
+app.post("/v1/recurrences", authenticated(({ userId }, request) => (
+  recurrences.create(userId, parseNewRecurrence(parseBody(request.body)))
+), 201));
+app.patch("/v1/recurrences/:id", authenticated(({ userId }, request) => (
+  recurrences.update(userId, recurrenceId(request), parseRecurrencePatch(parseBody(request.body)))
+)));
+app.delete("/v1/recurrences/:id", authenticated(({ userId }, request) => (
+  recurrences.remove(userId, recurrenceId(request))
 ), 204));
 
 app.get("/v1/transactions", authenticated(({ userId }, request) => (

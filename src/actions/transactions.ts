@@ -14,7 +14,21 @@ function transactionBody(formData: FormData) {
   };
 }
 
+/**
+ * Cria um lançamento. Com "repeat" semanal, mensal ou anual, cria uma recorrência que começa na
+ * data informada e lança cada ocorrência quando ela chega.
+ */
 export async function createTransactionAction(_prev: FormState, formData: FormData) {
+  const repeat = field(formData, "repeat");
+  if (["weekly", "monthly", "yearly"].includes(repeat)) {
+    const { date, ...body } = transactionBody(formData);
+    return mutate("/v1/recurrences", "POST", {
+      ...body,
+      frequency: repeat,
+      startDate: date,
+      endDate: field(formData, "endDate"),
+    });
+  }
   return mutate("/v1/transactions", "POST", {
     ...transactionBody(formData),
     installments: field(formData, "installments") || "1",

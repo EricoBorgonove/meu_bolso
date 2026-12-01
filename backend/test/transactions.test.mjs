@@ -71,7 +71,7 @@ test("lançamentos: criar, editar, excluir, filtrar por mês e conta e isolar us
       {
         id: undefined, type: "expense", amount: "45.90", date: "2026-03-15",
         accountId: walletA.id, accountName: "Carteira", cardId: null, cardName: null, invoiceMonth: null,
-        installmentGroup: null, installmentNumber: null, installmentCount: null,
+        installmentGroup: null, installmentNumber: null, installmentCount: null, recurrenceId: null,
         categoryId: foodA,
         categoryName: "Alimentação", categoryColor: undefined, description: "Mercado",
       },

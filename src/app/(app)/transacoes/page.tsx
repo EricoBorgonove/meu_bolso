@@ -118,7 +118,7 @@ export default async function TransacoesPage({
                   title={label}
                   subtitle={`${formatDatePt(row.date)} · ${row.categoryName ?? "Sem categoria"} · ${
                     row.accountName ?? `cartão ${row.cardName}`
-                  }`}
+                  }${row.recurrenceId ? " · recorrente" : ""}`}
                   value={
                     <span className={row.type === "income" ? "text-emerald-700" : "text-rose-700"}>
                       <Money value={row.amount} prefix={row.type === "income" ? "+ " : "− "} />

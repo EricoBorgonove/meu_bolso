@@ -52,3 +52,13 @@ export function localToday(): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
+
+/** Como a recorrência se repete: "Todo mês, dia 5", "Toda segunda-feira", "Todo ano, 10/05". */
+export function describeFrequency(frequency: "weekly" | "monthly" | "yearly", startDate: string): string {
+  const [year, month, day] = startDate.split("-").map(Number);
+  if (frequency === "monthly") return `Todo mês, dia ${day}`;
+  if (frequency === "yearly") return `Todo ano, ${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}`;
+  const weekday = new Intl.DateTimeFormat("pt-BR", { weekday: "long", timeZone: "UTC" })
+    .format(new Date(Date.UTC(year, month - 1, day)));
+  return `Toda ${weekday}`;
+}

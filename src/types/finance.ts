@@ -26,8 +26,38 @@ export interface Transaction {
   installmentGroup: string | null;
   installmentNumber: number | null;
   installmentCount: number | null;
+  /** Recorrência que gerou o lançamento, se houver. */
+  recurrenceId: string | null;
   categoryName: string | null;
   categoryColor: string | null;
+}
+
+export const frequencyLabels = {
+  weekly: "Toda semana",
+  monthly: "Todo mês",
+  yearly: "Todo ano",
+} as const;
+
+export type Frequency = keyof typeof frequencyLabels;
+
+export interface Recurrence {
+  id: string;
+  type: "income" | "expense";
+  amount: string;
+  description: string | null;
+  frequency: Frequency;
+  startDate: string;
+  endDate: string | null;
+  accountId: string | null;
+  accountName: string | null;
+  cardId: string | null;
+  cardName: string | null;
+  categoryId: string | null;
+  categoryName: string | null;
+  categoryColor: string | null;
+  /** Próxima data a ser lançada; null quando a recorrência terminou. */
+  nextDate: string | null;
+  transactionCount: number;
 }
 
 export interface TransactionsMonth {

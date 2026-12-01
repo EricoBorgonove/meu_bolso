@@ -61,7 +61,7 @@ export function parseNewPayment(body: Fields): PaymentInput {
 function constraint(error: unknown): never {
   const code = (error as { code?: string }).code;
   if (code === "23505") conflict("Já existe um cartão com este nome.");
-  if (code === "23503") conflict("Este cartão tem compras ou pagamentos. Exclua-os antes de excluir o cartão.");
+  if (code === "23503") conflict("Este cartão tem compras, pagamentos ou recorrências. Exclua-os antes de excluir o cartão.");
   throw error;
 }
 

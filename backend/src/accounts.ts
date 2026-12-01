@@ -35,7 +35,7 @@ export function parseAccountPatch(body: Fields) {
 function constraint(error: unknown): never {
   const code = (error as { code?: string }).code;
   if (code === "23505") conflict("Já existe uma conta com este nome.");
-  if (code === "23503") conflict("Esta conta tem lançamentos ou pagamentos de fatura. Exclua ou mova-os antes de excluí-la.");
+  if (code === "23503") conflict("Esta conta tem lançamentos, pagamentos de fatura ou recorrências. Exclua ou mova-os antes de excluí-la.");
   throw error;
 }
 

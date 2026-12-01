@@ -25,7 +25,7 @@ export function parseOptionalId(value: unknown, message: string) {
   return value === undefined || value === null || value === "" ? null : parseId(value, message);
 }
 
-export function parseFlowType(value: unknown) {
+export function parseFlowType(value: unknown): "income" | "expense" {
   if (value !== "income" && value !== "expense") invalid("Informe o tipo: receita ou despesa.");
   return value;
 }

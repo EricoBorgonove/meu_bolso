@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { updateRecurrenceAction } from "@/actions/recurrences";
 import {
   createTransactionAction,
   updateTransactionAction,
@@ -10,25 +11,32 @@ import { FormDialog } from "@/components/ui/form-dialog";
 import { FormError, MoneyField, SubmitButton } from "@/components/ui/form-parts";
 import { fieldClass, labelClass, primaryButtonClass } from "@/components/ui/styles";
 import { useFormAction } from "@/components/ui/use-form-action";
-import { localToday, moneyInput } from "@/lib/format";
+import { formatDatePt, localToday, moneyInput } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { Account, Category, CreditCard, Transaction } from "@/types/finance";
+import {
+  frequencyLabels, type Account, type Category, type CreditCard, type Frequency, type Recurrence, type Transaction,
+} from "@/types/finance";
 
 interface TransactionDialogProps {
   accounts: Account[];
   cards: CreditCard[];
   categories: Category[];
   transaction?: Transaction;
+  /** Edita uma recorrência em vez de um lançamento: as mudanças valem para as próximas datas. */
+  recurrence?: Recurrence;
   /** Mês exibido na tela; a data padrão de um novo lançamento cai nele. */
   monthKey?: string;
   /** Origem pré-selecionada em um novo lançamento: "account:<id>" ou "card:<id>". */
   source?: string;
   /** Texto do botão de criação. */
   createLabel?: string;
+  /** Repetição pré-selecionada num lançamento novo. */
+  defaultRepeat?: Frequency;
 }
 
-export function TransactionDialog({ transaction, createLabel = "Novo lançamento", ...props }: TransactionDialogProps) {
-  if (!transaction && props.accounts.length === 0 && props.cards.length === 0) {
+export function TransactionDialog({ createLabel = "Novo lançamento", ...props }: TransactionDialogProps) {
+  const editing = props.transaction ?? props.recurrence;
+  if (!editing && props.accounts.length === 0 && props.cards.length === 0) {
     return (
       <Link href="/contas" className={primaryButtonClass}>
         Crie uma conta para lançar
@@ -37,22 +45,24 @@ export function TransactionDialog({ transaction, createLabel = "Novo lançamento
   }
   return (
     <FormDialog
-      title={transaction ? "Editar lançamento" : createLabel}
-      createLabel={transaction ? undefined : createLabel}
-      editLabel={`Editar ${transaction?.description ?? "lançamento"}`}
+      title={props.recurrence ? "Editar recorrência" : props.transaction ? "Editar lançamento" : createLabel}
+      createLabel={editing ? undefined : createLabel}
+      editLabel={`Editar ${editing?.description ?? (props.recurrence ? "recorrência" : "lançamento")}`}
     >
-      {(close) => <TransactionForm transaction={transaction} onDone={close} {...props} />}
+      {(close) => <TransactionForm onDone={close} {...props} />}
     </FormDialog>
   );
 }
 
 function TransactionForm({
-  accounts, cards, categories, transaction, monthKey, source, onDone,
+  accounts, cards, categories, transaction, recurrence, monthKey, source, defaultRepeat, onDone,
 }: Omit<TransactionDialogProps, "createLabel"> & { onDone: () => void }) {
-  const initialSource = transaction
-    ? transaction.cardId ? `card:${transaction.cardId}` : `account:${transaction.accountId}`
+  const editing = transaction ?? recurrence;
+  const initialSource = editing
+    ? editing.cardId ? `card:${editing.cardId}` : `account:${editing.accountId}`
     : source ?? (accounts[0] ? `account:${accounts[0].id}` : `card:${cards[0]?.id}`);
-  const [type, setType] = useState<Category["type"]>(transaction?.type ?? "expense");
+  const [type, setType] = useState<Category["type"]>(editing?.type ?? "expense");
+  const [repeat, setRepeat] = useState<Frequency | "none">(defaultRepeat ?? "none");
   // O formulário só é montado no navegador, ao abrir o diálogo; a data local é segura aqui.
   const [defaultDate] = useState(() => {
     if (transaction) return transaction.date;
@@ -60,11 +70,11 @@ function TransactionForm({
     return monthKey && !today.startsWith(monthKey) ? `${monthKey}-01` : today;
   });
   const [state, formAction, pending] = useFormAction(
-    transaction ? updateTransactionAction : createTransactionAction,
+    recurrence ? updateRecurrenceAction : transaction ? updateTransactionAction : createTransactionAction,
     onDone,
   );
   const options = categories.filter((category) => category.type === type);
-  const defaultCategory = options.find(({ id }) => id === transaction?.categoryId)?.id ?? options[0]?.id;
+  const defaultCategory = options.find(({ id }) => id === editing?.categoryId)?.id ?? options[0]?.id;
   // Cartão de crédito só recebe despesas; numa receita, a origem volta para a primeira conta.
   const usableCards = type === "expense" ? cards : [];
   const defaultSource = type === "income" && initialSource.startsWith("card:")
@@ -73,7 +83,13 @@ function TransactionForm({
 
   return (
     <form action={formAction} className="space-y-4 px-5 py-4">
-      {transaction ? <input type="hidden" name="id" value={transaction.id} /> : null}
+      {editing ? <input type="hidden" name="id" value={editing.id} /> : null}
+      {recurrence ? (
+        <p className="rounded-xl bg-emerald-50/70 px-3 py-2 text-sm text-slate-600">
+          {recurrence.type === "income" ? "Receita" : "Despesa"} · {frequencyLabels[recurrence.frequency].toLowerCase()}
+          {" "}desde {formatDatePt(recurrence.startDate)}. As mudanças valem para as próximas datas.
+        </p>
+      ) : (
       <fieldset className="grid grid-cols-2 gap-2">
         <legend className="sr-only">Tipo</legend>
         {(["expense", "income"] as const).map((value) => (
@@ -100,19 +116,58 @@ function TransactionForm({
           </label>
         ))}
       </fieldset>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <MoneyField
           id="tx-amount"
           name="amount"
           label="Valor (R$)"
-          defaultValue={transaction && moneyInput(transaction.amount)}
+          defaultValue={editing && moneyInput(editing.amount)}
         />
-        <div className="space-y-1">
-          <label htmlFor="tx-date" className={labelClass}>Data</label>
-          <input id="tx-date" name="date" type="date" required defaultValue={defaultDate} className={fieldClass} />
-        </div>
+        {recurrence ? (
+          <div className="space-y-1">
+            <label htmlFor="tx-end" className={labelClass}>Até <span className="font-normal text-slate-500">(opcional)</span></label>
+            <input id="tx-end" name="endDate" type="date" defaultValue={recurrence.endDate ?? ""} className={fieldClass} />
+          </div>
+        ) : (
+          <div className="space-y-1">
+            <label htmlFor="tx-date" className={labelClass}>{repeat === "none" ? "Data" : "Começa em"}</label>
+            <input id="tx-date" name="date" type="date" required defaultValue={defaultDate} className={fieldClass} />
+          </div>
+        )}
       </div>
+
+      {editing ? null : (
+        <div className="grid grid-cols-2 gap-3">
+          <div className={cn("space-y-1", repeat === "none" && "col-span-2")}>
+            <label htmlFor="tx-repeat" className={labelClass}>Repetir</label>
+            <select
+              id="tx-repeat"
+              name="repeat"
+              value={repeat}
+              onChange={(event) => setRepeat(event.target.value as Frequency | "none")}
+              className={fieldClass}
+            >
+              <option value="none">Não repetir</option>
+              {(Object.entries(frequencyLabels) as [Frequency, string][]).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </div>
+          {repeat === "none" ? null : (
+            <div className="space-y-1">
+              <label htmlFor="tx-end" className={labelClass}>Até <span className="font-normal text-slate-500">(opcional)</span></label>
+              <input id="tx-end" name="endDate" type="date" className={fieldClass} />
+            </div>
+          )}
+          {repeat === "none" ? null : (
+            <p className="col-span-2 text-xs text-slate-500">
+              Cada data vira um lançamento quando chega. Sem data final, repete até você encerrar.
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="space-y-1">
         <label htmlFor="tx-source" className={labelClass}>
@@ -139,7 +194,7 @@ function TransactionForm({
         ) : null}
       </div>
 
-      {!transaction && type === "expense" ? (
+      {!editing && type === "expense" && repeat === "none" ? (
         <div className="space-y-1">
           <label htmlFor="tx-installments" className={labelClass}>Parcelas</label>
           <input
@@ -184,7 +239,7 @@ function TransactionForm({
           id="tx-description"
           name="description"
           maxLength={200}
-          defaultValue={transaction?.description ?? ""}
+          defaultValue={editing?.description ?? ""}
           className={fieldClass}
         />
       </div>

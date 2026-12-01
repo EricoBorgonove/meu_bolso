@@ -19,7 +19,7 @@ interface TransactionInput {
   description: string | null;
 }
 
-const parsers = {
+export const transactionParsers = {
   type: parseFlowType,
   amount: parsePositiveAmount,
   date: parseDate,
@@ -42,19 +42,19 @@ function parseInstallments(value: unknown) {
 export function parseNewTransaction(body: Fields): TransactionInput & { installments: number } {
   return {
     installments: parseInstallments(body.installments),
-    type: parsers.type(body.type),
-    amount: parsers.amount(body.amount),
-    date: parsers.date(body.date),
-    accountId: parsers.accountId(body.accountId),
-    cardId: parsers.cardId(body.cardId),
-    categoryId: parsers.categoryId(body.categoryId),
-    description: parsers.description(body.description),
+    type: transactionParsers.type(body.type),
+    amount: transactionParsers.amount(body.amount),
+    date: transactionParsers.date(body.date),
+    accountId: transactionParsers.accountId(body.accountId),
+    cardId: transactionParsers.cardId(body.cardId),
+    categoryId: transactionParsers.categoryId(body.categoryId),
+    description: transactionParsers.description(body.description),
   };
 }
 
 /** Trocar a conta ou o cartão substitui a origem inteira: o campo ausente vira null. */
 export function parseTransactionPatch(body: Fields) {
-  const patch = parsePatch<TransactionInput>(body, parsers);
+  const patch = parsePatch<TransactionInput>(body, transactionParsers);
   if ("accountId" in patch || "cardId" in patch) {
     patch.accountId ??= null;
     patch.cardId ??= null;
@@ -82,7 +82,7 @@ const transactionColumns = `
   t.card_id AS "cardId", k.name AS "cardName", t.invoice_month AS "invoiceMonth",
   t.category_id AS "categoryId", c.name AS "categoryName", c.color AS "categoryColor",
   t.installment_group AS "installmentGroup", t.installment_number AS "installmentNumber",
-  t.installment_count AS "installmentCount"
+  t.installment_count AS "installmentCount", t.recurrence_id AS "recurrenceId"
 `;
 const transactionJoins = `
   FROM transactions t
@@ -119,6 +119,27 @@ export async function listPayments(pool: Pool, where: string, params: unknown[])
   return rows;
 }
 
+/** Origem e categoria de um lançamento ou de uma recorrência. */
+type Source = Pick<TransactionInput, "type" | "accountId" | "cardId"> & { categoryId: string | null };
+
+/**
+ * Confere a origem (uma conta ou, só para despesas, um cartão) e a categoria:
+ * todas precisam ser do usuário, e a categoria precisa ter o tipo do lançamento.
+ */
+export async function checkReferences(pool: Pool, userId: string, input: Source) {
+  if ((input.accountId === null) === (input.cardId === null)) invalid("Escolha uma conta ou um cartão.");
+  if (input.cardId && input.type !== "expense") invalid("Cartão de crédito só recebe despesas.");
+  const { rows: [check] } = await pool.query<{ source: boolean; category: boolean }>(`
+    SELECT (EXISTS (SELECT 1 FROM accounts WHERE user_id = $1 AND id = $2)
+            OR EXISTS (SELECT 1 FROM credit_cards WHERE user_id = $1 AND id = $3)) AS source,
+           ($4::uuid IS NULL OR EXISTS (
+             SELECT 1 FROM categories WHERE user_id = $1 AND id = $4 AND type = $5
+           )) AS category
+  `, [userId, input.accountId, input.cardId, input.categoryId, input.type]);
+  if (!check.source) invalid(input.cardId ? "Escolha um cartão." : "Escolha uma conta.");
+  if (!check.category) invalid("Escolha uma categoria do mesmo tipo do lançamento.");
+}
+
 type StoredTransaction = Omit<TransactionInput, "categoryId"> & { id: string; categoryId: string | null };
 
 export function createTransactions(pool: Pool, timeZone: string) {
@@ -126,24 +147,6 @@ export function createTransactions(pool: Pool, timeZone: string) {
     const [row] = await listTransactions(pool, "t.id = $2", [userId, id]);
     if (!row) notFound("Lançamento não encontrado.");
     return row as StoredTransaction;
-  }
-
-  /**
-   * Confere a origem (uma conta ou, só para despesas, um cartão) e a categoria:
-   * todas precisam ser do usuário, e a categoria precisa ter o tipo do lançamento.
-   */
-  async function checkReferences(userId: string, input: Omit<StoredTransaction, "id">) {
-    if ((input.accountId === null) === (input.cardId === null)) invalid("Escolha uma conta ou um cartão.");
-    if (input.cardId && input.type !== "expense") invalid("Cartão de crédito só recebe despesas.");
-    const { rows: [check] } = await pool.query<{ source: boolean; category: boolean }>(`
-      SELECT (EXISTS (SELECT 1 FROM accounts WHERE user_id = $1 AND id = $2)
-              OR EXISTS (SELECT 1 FROM credit_cards WHERE user_id = $1 AND id = $3)) AS source,
-             ($4::uuid IS NULL OR EXISTS (
-               SELECT 1 FROM categories WHERE user_id = $1 AND id = $4 AND type = $5
-             )) AS category
-    `, [userId, input.accountId, input.cardId, input.categoryId, input.type]);
-    if (!check.source) invalid(input.cardId ? "Escolha um cartão." : "Escolha uma conta.");
-    if (!check.category) invalid("Escolha uma categoria do mesmo tipo do lançamento.");
   }
 
   function referenceError(error: unknown): never {
@@ -203,7 +206,7 @@ export function createTransactions(pool: Pool, timeZone: string) {
      */
     async create(userId: string, { installments, ...input }: TransactionInput & { installments: number }) {
       if (installments > 1 && input.type !== "expense") invalid("Só despesas podem ser parceladas.");
-      await checkReferences(userId, input);
+      await checkReferences(pool, userId, input);
       const total = Math.round(Number(input.amount) * 100);
       const base = Math.floor(total / installments);
       if (base === 0) invalid("O valor é pequeno demais para tantas parcelas.");
@@ -234,7 +237,7 @@ export function createTransactions(pool: Pool, timeZone: string) {
 
     async update(userId: string, id: string, patch: Partial<TransactionInput>) {
       const next = { ...(await findOne(userId, id)), ...patch };
-      await checkReferences(userId, next);
+      await checkReferences(pool, userId, next);
       // A fatura só é recalculada quando o cartão ou a data mudam; mudar o fechamento do cartão
       // depois não move compras antigas.
       const { rowCount } = await pool.query(`
