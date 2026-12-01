@@ -89,7 +89,7 @@ function TransactionForm({
   const pixRecurring = pix && pixAllowed && (recurrence ? recurrence.method === "pix" : !transaction && repeat !== "none");
 
   return (
-    <form action={formAction} className="space-y-4 px-5 py-4">
+    <form onSubmit={formAction} className="space-y-4 px-5 py-4">
       {editing ? <input type="hidden" name="id" value={editing.id} /> : null}
       {recurrence ? (
         <p className="rounded-xl bg-emerald-50/70 px-3 py-2 text-sm text-slate-600">

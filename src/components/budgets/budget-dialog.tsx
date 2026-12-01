@@ -32,7 +32,7 @@ function BudgetForm({ budget, categories = [], monthKey, onDone }: BudgetDialogP
   const [state, formAction, pending] = useFormAction(budget ? updateBudgetAction : createBudgetAction, onDone);
 
   return (
-    <form action={formAction} className="space-y-4 px-5 py-4">
+    <form onSubmit={formAction} className="space-y-4 px-5 py-4">
       {budget ? (
         <input type="hidden" name="id" value={budget.id} />
       ) : (

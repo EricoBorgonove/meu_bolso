@@ -10,7 +10,7 @@ export function CopyBudgetsButton({ monthKey, count }: { monthKey: string; count
   const [state, formAction, pending] = useFormAction(copyBudgetsAction);
 
   return (
-    <form action={formAction} className="flex flex-col items-center gap-2">
+    <form onSubmit={formAction} className="flex flex-col items-center gap-2">
       <input type="hidden" name="month" value={monthKey} />
       <button type="submit" disabled={pending} className={`${secondaryButtonClass} gap-2`}>
         <Copy className="h-4 w-4" aria-hidden />

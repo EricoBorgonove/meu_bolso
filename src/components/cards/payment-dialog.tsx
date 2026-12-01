@@ -32,7 +32,7 @@ function PaymentForm({ cardId, invoiceMonth, remaining, accounts, onDone }: Paym
   const [today] = useState(localToday);
 
   return (
-    <form action={formAction} className="space-y-4 px-5 py-4">
+    <form onSubmit={formAction} className="space-y-4 px-5 py-4">
       <input type="hidden" name="id" value={cardId} />
       <input type="hidden" name="invoiceMonth" value={invoiceMonth} />
       <div className="grid grid-cols-2 gap-3">

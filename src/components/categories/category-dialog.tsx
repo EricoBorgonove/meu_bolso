@@ -34,7 +34,7 @@ function CategoryForm({ category, type, onDone }: CategoryDialogProps & { onDone
   const locked = Boolean(category?.transactionCount);
 
   return (
-    <form action={formAction} className="space-y-4 px-5 py-4">
+    <form onSubmit={formAction} className="space-y-4 px-5 py-4">
       {category ? <input type="hidden" name="id" value={category.id} /> : null}
       <div className="space-y-1">
         <label htmlFor="category-name" className={labelClass}>Nome</label>

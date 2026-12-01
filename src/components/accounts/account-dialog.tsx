@@ -26,7 +26,7 @@ function AccountForm({ account, onDone }: { account?: Account; onDone: () => voi
   );
 
   return (
-    <form action={formAction} className="space-y-4 px-5 py-4">
+    <form onSubmit={formAction} className="space-y-4 px-5 py-4">
       {account ? <input type="hidden" name="id" value={account.id} /> : null}
       <div className="space-y-1">
         <label htmlFor="account-name" className={labelClass}>Nome</label>

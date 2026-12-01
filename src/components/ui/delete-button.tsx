@@ -18,9 +18,9 @@ export function DeleteButton({ id, label, confirmMessage, extraFields = {}, acti
 
   return (
     <form
-      action={formAction}
       onSubmit={(event) => {
-        if (!window.confirm(confirmMessage)) event.preventDefault();
+        if (window.confirm(confirmMessage)) formAction(event);
+        else event.preventDefault();
       }}
       className="inline-flex items-center"
     >

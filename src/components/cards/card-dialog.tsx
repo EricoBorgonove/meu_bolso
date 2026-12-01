@@ -45,7 +45,7 @@ function CardForm({ card, onDone }: { card?: CreditCard; onDone: () => void }) {
   const [state, formAction, pending] = useFormAction(card ? updateCardAction : createCardAction, onDone);
 
   return (
-    <form action={formAction} className="space-y-4 px-5 py-4">
+    <form onSubmit={formAction} className="space-y-4 px-5 py-4">
       {card ? <input type="hidden" name="id" value={card.id} /> : null}
       <div className="space-y-1">
         <label htmlFor="card-name" className={labelClass}>Nome</label>

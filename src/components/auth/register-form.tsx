@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { submitKeepingFields } from "@/components/ui/use-form-action";
 import Link from "next/link";
 import { registerAction, type AuthFormState } from "@/actions/auth";
 
@@ -14,7 +15,7 @@ export function RegisterForm() {
 
   return (
     <form
-      action={formAction}
+      onSubmit={submitKeepingFields(formAction)}
       className="space-y-4 rounded-2xl border border-emerald-100/80 bg-white/95 p-6 shadow-sm backdrop-blur"
     >
       <div className="space-y-1">
