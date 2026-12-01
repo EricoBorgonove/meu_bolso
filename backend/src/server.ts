@@ -1,7 +1,7 @@
 import express, { type ErrorRequestHandler, type Request, type Response } from "express";
 import { createAccounts, parseAccountPatch, parseNewAccount } from "./accounts.js";
 import { createAuth } from "./auth.js";
-import { createCategories } from "./categories.js";
+import { createCategories, parseCategoryPatch, parseNewCategory } from "./categories.js";
 import { createPool } from "./db.js";
 import { createFinanceQueries } from "./finance.js";
 import { HttpError, notFound } from "./http.js";
@@ -61,11 +61,22 @@ function routeId(request: Request, message: string) {
 }
 const accountId = (request: Request) => routeId(request, "Conta não encontrada.");
 const transactionId = (request: Request) => routeId(request, "Lançamento não encontrado.");
+const categoryId = (request: Request) => routeId(request, "Categoria não encontrada.");
 
 app.get("/v1/auth/session", authenticated((session) => session));
 app.get("/v1/dashboard", authenticated(({ userId }) => finance.dashboard(userId)));
 app.get("/v1/budgets", authenticated(({ userId }) => finance.budgets(userId)));
+
 app.get("/v1/categories", authenticated(({ userId }) => categories.list(userId)));
+app.post("/v1/categories", authenticated(({ userId }, request) => (
+  categories.create(userId, parseNewCategory(parseBody(request.body)))
+), 201));
+app.patch("/v1/categories/:id", authenticated(({ userId }, request) => (
+  categories.update(userId, categoryId(request), parseCategoryPatch(parseBody(request.body)))
+)));
+app.delete("/v1/categories/:id", authenticated(({ userId }, request) => (
+  categories.remove(userId, categoryId(request))
+), 204));
 
 app.get("/v1/accounts", authenticated(({ userId }) => accounts.list(userId)));
 app.post("/v1/accounts", authenticated(({ userId }, request) => (

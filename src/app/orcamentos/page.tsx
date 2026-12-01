@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { BudgetsData } from "@/types/finance";
-import { formatCurrencyBRL, formatMonthLabelPt } from "@/lib/format";
+import { Money } from "@/components/ui/money";
+import { formatMonthLabelPt } from "@/lib/format";
 import { getPrivateData } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -42,7 +43,7 @@ export default async function OrcamentosPage() {
                       {b.name}
                     </h2>
                     <p className="text-xs text-slate-500">
-                      Teto: {formatCurrencyBRL(limit)} · Gasto: {formatCurrencyBRL(spent)}
+                      Teto: <Money value={limit} /> · Gasto: <Money value={spent} />
                     </p>
                   </div>
                   <span
@@ -65,7 +66,7 @@ export default async function OrcamentosPage() {
                 </div>
                 {over ? (
                   <p className="mt-2 text-xs font-medium text-rose-700">
-                    Limite ultrapassado em {formatCurrencyBRL(spent - limit)}.
+                    Limite ultrapassado em <Money value={spent - limit} />.
                   </p>
                 ) : null}
               </article>

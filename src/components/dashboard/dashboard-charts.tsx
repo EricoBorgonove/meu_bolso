@@ -14,7 +14,9 @@ import {
   Cell,
 } from "recharts";
 import type { MonthlyTotals } from "@/components/dashboard/types";
+import { usePrivacy } from "@/components/privacy/privacy-provider";
 import { formatCurrencyBRL } from "@/lib/format";
+import { hiddenMoney } from "@/lib/privacy";
 
 interface DashboardChartsProps {
   monthlyBars: MonthlyTotals[];
@@ -22,6 +24,10 @@ interface DashboardChartsProps {
 }
 
 export function DashboardCharts({ monthlyBars, categoryExpenses }: DashboardChartsProps) {
+  const { hidden } = usePrivacy();
+  const money = (value: unknown) => (hidden ? hiddenMoney : formatCurrencyBRL(Number(value ?? 0)));
+  const compact = new Intl.NumberFormat("pt-BR", { notation: "compact", compactDisplay: "short" });
+
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="rounded-2xl border border-emerald-100/80 bg-white/90 p-5 shadow-sm backdrop-blur">
@@ -39,19 +45,10 @@ export function DashboardCharts({ monthlyBars, categoryExpenses }: DashboardChar
                 <XAxis dataKey="label" tick={{ fill: "#64748b", fontSize: 12 }} />
                 <YAxis
                   tick={{ fill: "#64748b", fontSize: 12 }}
-                  tickFormatter={(v) =>
-                    new Intl.NumberFormat("pt-BR", {
-                      notation: "compact",
-                      compactDisplay: "short",
-                    }).format(Number(v))
-                  }
+                  tickFormatter={(v) => (hidden ? "•••" : compact.format(Number(v)))}
                 />
                 <Tooltip
-                  formatter={(value) =>
-                    formatCurrencyBRL(
-                      typeof value === "number" ? value : Number(value ?? 0),
-                    )
-                  }
+                  formatter={money}
                   contentStyle={{
                     borderRadius: 12,
                     border: "1px solid #d1fae5",
@@ -93,11 +90,7 @@ export function DashboardCharts({ monthlyBars, categoryExpenses }: DashboardChar
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={(value) =>
-                    formatCurrencyBRL(
-                      typeof value === "number" ? value : Number(value ?? 0),
-                    )
-                  }
+                  formatter={money}
                 />
               </PieChart>
             </ResponsiveContainer>

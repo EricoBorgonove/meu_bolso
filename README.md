@@ -4,7 +4,9 @@ Aplicativo de controle financeiro pessoal em português. O frontend Next.js exib
 
 Na tela **Contas**, você cadastra onde o dinheiro fica: conta corrente, poupança, carteira, investimentos ou outra. Cada conta tem um saldo inicial, que pode ser negativo, e um saldo atual calculado a partir dos lançamentos. Toda conta nova começa com a conta **Carteira**. Uma conta só pode ser excluída quando não tem lançamentos.
 
-Na tela **Transações**, o botão **Novo lançamento** registra receitas e despesas com tipo, valor, data, conta, categoria e descrição. Toda receita entra em uma conta e toda despesa sai de uma conta. O mesmo botão aparece no **Painel**. Cada lançamento pode ser editado ou excluído, e a exclusão pede confirmação. A tela filtra por mês e por conta e mostra as receitas, as despesas e o saldo do mês. O **Painel** mostra o saldo de cada conta, e o saldo total soma os saldos iniciais com os lançamentos. Cada conta nova recebe categorias padrão: Salário e Outras receitas para receitas; Alimentação, Transporte, Moradia, Lazer, Saúde, Educação e Outras despesas para despesas. A migração `002` cria essas categorias também para os usuários já existentes. A migração `003` cria a conta Carteira para cada usuário existente e associa a ela todos os lançamentos anteriores. O cadastro de orçamentos pela interface fica para uma próxima etapa.
+Na tela **Transações**, o botão **Novo lançamento** registra receitas e despesas com tipo, valor, data, conta, categoria e descrição. Toda receita entra em uma conta e toda despesa sai de uma conta. O mesmo botão aparece no **Painel**. Cada lançamento pode ser editado ou excluído, e a exclusão pede confirmação. A tela filtra por mês e por conta e mostra as receitas, as despesas e o saldo do mês. O **Painel** mostra o saldo de cada conta, e o saldo total soma os saldos iniciais com os lançamentos. Na tela **Categorias**, você cria, renomeia, recolore e exclui categorias de receita e de despesa. Uma categoria com lançamentos não pode mudar de tipo. Ao excluir uma categoria, os lançamentos dela ficam sem categoria e os orçamentos dela são removidos. Cada usuário novo recebe categorias padrão: Salário e Outras receitas para receitas; Alimentação, Transporte, Moradia, Lazer, Saúde, Educação e Outras despesas para despesas. A migração `002` cria essas categorias também para os usuários já existentes. A migração `003` cria a conta Carteira para cada usuário existente e associa a ela todos os lançamentos anteriores. O botão com ícone de olho, no menu, oculta os valores em reais em todas as telas e nos gráficos. A escolha fica guardada no navegador, em um cookie, até ser desfeita. Ele serve para esconder os valores de quem está olhando a tela. Não é um bloqueio por senha: quem estiver com a sessão aberta pode mostrar os valores de novo.
+
+O cadastro de orçamentos pela interface fica para uma próxima etapa.
 
 ## Instalação na VPS
 
@@ -87,7 +89,7 @@ O frontend está na raiz e o backend em `backend/`. Execute `npm ci`, `npm run l
 
 O backend pode rodar fora do Docker. Use `DATABASE_URL` ou as variáveis padrão do PostgreSQL (`PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`). Aplique `npm run db:migrate` com o papel de migração. Inicie com `npm start`, o papel da aplicação e um `SESSION_SECRET` de pelo menos 32 bytes. A API escuta em `127.0.0.1:4000` por padrão.
 
-O teste de integração requer instâncias **descartáveis** da API e do PostgreSQL. Use a URL da API em `TEST_API_URL` e a conexão de migração do banco de teste em `TEST_DATABASE_URL`. Em `backend/`, execute `npm test`. Os testes registram usuários e criam, editam e excluem contas e lançamentos. Eles verificam a validação, os saldos e o isolamento entre usuários e removem os usuários de teste no final.
+O teste de integração requer instâncias **descartáveis** da API e do PostgreSQL. Use a URL da API em `TEST_API_URL` e a conexão de migração do banco de teste em `TEST_DATABASE_URL`. Em `backend/`, execute `npm test`. Os testes registram usuários e criam, editam e excluem contas, categorias e lançamentos. Eles verificam a validação, os saldos e o isolamento entre usuários e removem os usuários de teste no final.
 
 ### Rotas da API
 
@@ -95,7 +97,10 @@ Todas as rotas abaixo exigem o cookie de sessão. Elas só leem e alteram dados 
 
 | Método e rota | Descrição |
 | --- | --- |
-| `GET /v1/categories` | Lista as categorias do usuário. |
+| `GET /v1/categories` | Lista as categorias do usuário, com `transactionCount`. |
+| `POST /v1/categories` | Cria uma categoria e responde `201`. |
+| `PATCH /v1/categories/:id` | Altera os campos enviados. Mudar o tipo de uma categoria com lançamentos ou orçamentos responde `409`. |
+| `DELETE /v1/categories/:id` | Exclui a categoria e responde `204`. Os lançamentos dela ficam sem categoria. |
 | `GET /v1/accounts` | Lista as contas com `initialBalance`, `balance` (saldo atual) e `transactionCount`. |
 | `POST /v1/accounts` | Cria uma conta e responde `201`. |
 | `PATCH /v1/accounts/:id` | Altera os campos enviados. |
@@ -106,6 +111,8 @@ Todas as rotas abaixo exigem o cookie de sessão. Elas só leem e alteram dados 
 | `DELETE /v1/transactions/:id` | Exclui o lançamento e responde `204`. |
 
 Uma conta tem `name` (até 60 caracteres, sem repetir entre as contas do usuário, senão `409`), `type` (`checking`, `savings`, `wallet`, `investment` ou `other`) e `initialBalance` (texto como `"-50.00"`, opcional, padrão `0`).
+
+Uma categoria tem `name` (até 40 caracteres, sem repetir no mesmo tipo, senão `409`), `type` (`income` ou `expense`) e `color` (`#rrggbb`, opcional).
 
 Um lançamento tem `type` (`income` ou `expense`), `amount` (texto como `"1234.56"`, maior que zero, até duas casas), `date` (`AAAA-MM-DD`), `accountId` (conta do próprio usuário), `categoryId` (categoria do próprio usuário, do mesmo tipo) e `description` (opcional, até 200 caracteres).
 

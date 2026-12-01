@@ -10,16 +10,19 @@ import {
   LogOut,
   Menu,
   PiggyBank,
+  Tags,
   Wallet,
   X,
 } from "lucide-react";
 import { logoutAction } from "@/app/auth/actions";
+import { PrivacyToggle } from "@/components/privacy/privacy-toggle";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/dashboard", label: "Painel", icon: LayoutDashboard },
   { href: "/transacoes", label: "Transações", icon: Wallet },
   { href: "/contas", label: "Contas", icon: Landmark },
+  { href: "/categorias", label: "Categorias", icon: Tags },
   { href: "/orcamentos", label: "Orçamentos", icon: PiggyBank },
   { href: "/cartoes", label: "Cartões", icon: CreditCard },
 ] as const;
@@ -83,6 +86,7 @@ export function SidebarNav({ userEmail }: SidebarNavProps) {
         <p className="mb-2 truncate px-1 text-xs text-slate-500" title={userEmail}>
           {userEmail}
         </p>
+        <PrivacyToggle showLabel className="mb-1 w-full px-3 py-2.5" />
         <form action={logoutAction}>
           <button
             type="submit"
@@ -117,6 +121,7 @@ export function SidebarNav({ userEmail }: SidebarNavProps) {
           <Menu className="h-6 w-6" />
         </button>
         <span className="text-sm font-semibold text-emerald-950">Meu Bolso</span>
+        <PrivacyToggle className="ml-auto p-2 text-emerald-900 hover:bg-white/80" />
       </header>
     </>
   );

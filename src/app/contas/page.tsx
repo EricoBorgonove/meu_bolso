@@ -5,7 +5,7 @@ import { AccountDialog } from "@/components/accounts/account-dialog";
 import { DeleteButton } from "@/components/ui/delete-button";
 import { cardClass } from "@/components/ui/styles";
 import { getPrivateData } from "@/lib/api";
-import { formatCurrencyBRL } from "@/lib/format";
+import { Money } from "@/components/ui/money";
 import { cn } from "@/lib/utils";
 import { accountTypeLabels, type Account } from "@/types/finance";
 
@@ -28,7 +28,7 @@ export default async function ContasPage() {
       <article className={cn(cardClass, "p-5")}>
         <p className="text-sm font-medium text-slate-600">Saldo total</p>
         <p className={cn("mt-2 text-2xl font-semibold tabular-nums", total < 0 ? "text-rose-700" : "text-emerald-950")}>
-          {formatCurrencyBRL(total)}
+          <Money value={total} />
         </p>
       </article>
 
@@ -56,7 +56,7 @@ export default async function ContasPage() {
                     </p>
                   </div>
                   <p className={cn("shrink-0 text-sm font-semibold tabular-nums", balance < 0 ? "text-rose-700" : "text-emerald-950")}>
-                    {formatCurrencyBRL(balance)}
+                    <Money value={balance} />
                   </p>
                   <div className="flex shrink-0 items-center">
                     <AccountDialog account={account} />

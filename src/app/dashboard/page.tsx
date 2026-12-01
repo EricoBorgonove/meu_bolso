@@ -4,7 +4,8 @@ import { DashboardCharts } from "@/components/dashboard/dashboard-charts";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { cardClass } from "@/components/ui/styles";
 import { getPrivateData } from "@/lib/api";
-import { formatCurrencyBRL, formatMonthLabelPt } from "@/lib/format";
+import { Money } from "@/components/ui/money";
+import { formatMonthLabelPt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { accountTypeLabels, type Account, type Category, type DashboardData } from "@/types/finance";
 
@@ -71,7 +72,7 @@ export default async function DashboardPage() {
               {icon}
             </div>
             <p className={cn("mt-3 text-2xl font-semibold tabular-nums", className)}>
-              {formatCurrencyBRL(Number(value))}
+              <Money value={value} />
             </p>
             <p className="mt-1 text-xs text-slate-500">{hint}</p>
           </article>
@@ -101,7 +102,7 @@ export default async function DashboardPage() {
                     Number(account.balance) < 0 ? "text-rose-700" : "text-emerald-950",
                   )}
                 >
-                  {formatCurrencyBRL(Number(account.balance))}
+                  <Money value={account.balance} />
                 </span>
               </li>
             ))}

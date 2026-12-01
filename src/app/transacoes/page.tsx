@@ -6,7 +6,8 @@ import { TransactionDialog } from "@/components/transactions/transaction-dialog"
 import { DeleteButton } from "@/components/ui/delete-button";
 import { cardClass, secondaryButtonClass } from "@/components/ui/styles";
 import { getPrivateData } from "@/lib/api";
-import { formatCurrencyBRL, formatDatePt, formatMonthLabelPt } from "@/lib/format";
+import { Money } from "@/components/ui/money";
+import { formatDatePt, formatMonthLabelPt } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Account, Category, TransactionsMonth } from "@/types/finance";
 
@@ -93,7 +94,7 @@ export default async function TransacoesPage({
           <article key={label} className={cn(cardClass, "p-3 sm:p-5")}>
             <p className="text-xs font-medium text-slate-600 sm:text-sm">{label}</p>
             <p className={cn("mt-1 text-sm font-semibold tabular-nums sm:mt-2 sm:text-2xl", className)}>
-              {formatCurrencyBRL(Number(value))}
+              <Money value={value} />
             </p>
           </article>
         ))}
@@ -125,7 +126,7 @@ export default async function TransacoesPage({
                       row.type === "income" ? "text-emerald-700" : "text-rose-700",
                     )}
                   >
-                    {row.type === "income" ? "+" : "−"} {formatCurrencyBRL(Number(row.amount))}
+                    <Money value={row.amount} prefix={row.type === "income" ? "+ " : "− "} />
                   </p>
                   <div className="flex shrink-0 items-center">
                     <TransactionDialog accounts={accounts} categories={categories} transaction={row} />

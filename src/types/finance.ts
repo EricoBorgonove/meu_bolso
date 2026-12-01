@@ -34,6 +34,7 @@ export interface Category {
   name: string;
   type: "income" | "expense";
   color: string | null;
+  transactionCount: number;
 }
 
 export const accountTypeLabels = {
