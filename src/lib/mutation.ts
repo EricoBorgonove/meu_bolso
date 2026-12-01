@@ -46,8 +46,12 @@ export function field(formData: FormData, name: string) {
   return String(formData.get(name) ?? "");
 }
 
-/** Converte "1.234,56" ou "1234.56" para o formato da API ("1234.56"). */
+/**
+ * Converte "1.234,56", "1.500" ou "1234.56" para o formato da API ("1234.56").
+ * Sem vírgula, pontos a cada três dígitos são separadores de milhar.
+ */
 export function moneyField(formData: FormData, name: string) {
   const text = field(formData, name).replace(/\s|R\$/g, "");
-  return text.includes(",") ? text.replace(/\./g, "").replace(",", ".") : text;
+  if (text.includes(",")) return text.replace(/\./g, "").replace(",", ".");
+  return /^-?\d{1,3}(\.\d{3})+$/.test(text) ? text.replace(/\./g, "") : text;
 }
