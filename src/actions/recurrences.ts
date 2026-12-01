@@ -11,6 +11,10 @@ export async function updateRecurrenceAction(_prev: FormState, formData: FormDat
     categoryId: field(formData, "categoryId"),
     description: field(formData, "description"),
     endDate: field(formData, "endDate"),
+    // Favorecido e chave só existem no formulário de um Pix recorrente.
+    ...(formData.has("pixRecipient")
+      ? { pixRecipient: field(formData, "pixRecipient"), pixKey: field(formData, "pixKey") }
+      : {}),
   });
 }
 

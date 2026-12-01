@@ -11,6 +11,7 @@ function transactionBody(formData: FormData) {
     ...sourceFields(formData),
     categoryId: field(formData, "categoryId"),
     description: field(formData, "description"),
+    method: field(formData, "method"),
   };
 }
 
@@ -27,6 +28,8 @@ export async function createTransactionAction(_prev: FormState, formData: FormDa
       frequency: repeat,
       startDate: date,
       endDate: field(formData, "endDate"),
+      pixRecipient: field(formData, "pixRecipient"),
+      pixKey: field(formData, "pixKey"),
     });
   }
   return mutate("/v1/transactions", "POST", {

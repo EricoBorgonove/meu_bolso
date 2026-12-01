@@ -25,6 +25,13 @@ export function parseOptionalId(value: unknown, message: string) {
   return value === undefined || value === null || value === "" ? null : parseId(value, message);
 }
 
+/** Forma de pagamento opcional: hoje só "pix". Vazio ou null vira null. */
+export function parseMethod(value: unknown): "pix" | null {
+  if (value === undefined || value === null || value === "") return null;
+  if (value !== "pix") invalid("Forma de pagamento inválida.");
+  return value;
+}
+
 export function parseFlowType(value: unknown): "income" | "expense" {
   if (value !== "income" && value !== "expense") invalid("Informe o tipo: receita ou despesa.");
   return value;

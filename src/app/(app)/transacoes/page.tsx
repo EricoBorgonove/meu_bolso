@@ -117,6 +117,7 @@ export default async function TransacoesPage({
                   color={row.categoryColor}
                   title={label}
                   subtitle={`${formatDatePt(row.date)} · ${row.categoryName ?? "Sem categoria"} · ${
+                    row.method === "pix" ? "Pix · " : ""}${
                     row.accountName ?? `cartão ${row.cardName}`
                   }${row.recurrenceId ? " · recorrente" : ""}`}
                   value={

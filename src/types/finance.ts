@@ -28,6 +28,8 @@ export interface Transaction {
   installmentCount: number | null;
   /** Recorrência que gerou o lançamento, se houver. */
   recurrenceId: string | null;
+  /** Forma de pagamento: "pix" num lançamento em conta. */
+  method: "pix" | null;
   categoryName: string | null;
   categoryColor: string | null;
 }
@@ -55,6 +57,10 @@ export interface Recurrence {
   categoryId: string | null;
   categoryName: string | null;
   categoryColor: string | null;
+  /** Pix recorrente: favorecido e chave (opcional). */
+  method: "pix" | null;
+  pixRecipient: string | null;
+  pixKey: string | null;
   /** Próxima data a ser lançada; null quando a recorrência terminou. */
   nextDate: string | null;
   transactionCount: number;

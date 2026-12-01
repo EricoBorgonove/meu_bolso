@@ -1,7 +1,7 @@
 import type { Pool } from "pg";
 import { invalid, notFound } from "./http.js";
 import {
-  type Fields, isId, parseDate, parseFlowType, parseId, parseOptionalId, parseOptionalText, parsePatch,
+  type Fields, isId, parseDate, parseFlowType, parseId, parseMethod, parseOptionalId, parseOptionalText, parsePatch,
   parsePositiveAmount,
 } from "./validation.js";
 
@@ -17,6 +17,8 @@ interface TransactionInput {
   cardId: string | null;
   categoryId: string;
   description: string | null;
+  /** "pix" num lançamento em conta; null nos demais. */
+  method: "pix" | null;
 }
 
 export const transactionParsers = {
@@ -27,6 +29,7 @@ export const transactionParsers = {
   cardId: (value: unknown) => parseOptionalId(value, "Escolha um cartão."),
   categoryId: (value: unknown) => parseId(value, "Escolha uma categoria."),
   description: (value: unknown) => parseOptionalText(value, "A descrição", descriptionMaxLength),
+  method: parseMethod,
 };
 
 /** Número de parcelas de uma compra nova: ausente vale 1 (à vista). */
@@ -49,6 +52,7 @@ export function parseNewTransaction(body: Fields): TransactionInput & { installm
     cardId: transactionParsers.cardId(body.cardId),
     categoryId: transactionParsers.categoryId(body.categoryId),
     description: transactionParsers.description(body.description),
+    method: transactionParsers.method(body.method),
   };
 }
 
@@ -82,7 +86,7 @@ const transactionColumns = `
   t.card_id AS "cardId", k.name AS "cardName", t.invoice_month AS "invoiceMonth",
   t.category_id AS "categoryId", c.name AS "categoryName", c.color AS "categoryColor",
   t.installment_group AS "installmentGroup", t.installment_number AS "installmentNumber",
-  t.installment_count AS "installmentCount", t.recurrence_id AS "recurrenceId"
+  t.installment_count AS "installmentCount", t.recurrence_id AS "recurrenceId", t.method
 `;
 const transactionJoins = `
   FROM transactions t
@@ -120,7 +124,7 @@ export async function listPayments(pool: Pool, where: string, params: unknown[])
 }
 
 /** Origem e categoria de um lançamento ou de uma recorrência. */
-type Source = Pick<TransactionInput, "type" | "accountId" | "cardId"> & { categoryId: string | null };
+type Source = Pick<TransactionInput, "type" | "accountId" | "cardId" | "method"> & { categoryId: string | null };
 
 /**
  * Confere a origem (uma conta ou, só para despesas, um cartão) e a categoria:
@@ -129,6 +133,7 @@ type Source = Pick<TransactionInput, "type" | "accountId" | "cardId"> & { catego
 export async function checkReferences(pool: Pool, userId: string, input: Source) {
   if ((input.accountId === null) === (input.cardId === null)) invalid("Escolha uma conta ou um cartão.");
   if (input.cardId && input.type !== "expense") invalid("Cartão de crédito só recebe despesas.");
+  if (input.method === "pix" && !input.accountId) invalid("Pix sai de uma conta ou entra nela, não de um cartão.");
   const { rows: [check] } = await pool.query<{ source: boolean; category: boolean }>(`
     SELECT (EXISTS (SELECT 1 FROM accounts WHERE user_id = $1 AND id = $2)
             OR EXISTS (SELECT 1 FROM credit_cards WHERE user_id = $1 AND id = $3)) AS source,
@@ -215,21 +220,22 @@ export function createTransactions(pool: Pool, timeZone: string) {
       const { rows } = await pool.query<{ id: string; number: number | null }>(`
         INSERT INTO transactions (
           user_id, account_id, card_id, invoice_month, category_id, amount, description, date, type,
-          installment_group, installment_number, installment_count
+          installment_group, installment_number, installment_count, method
         )
         SELECT $1, $2, $3,
                to_char(to_date(fi.invoice, 'YYYY-MM') + make_interval(months => p.k::int - 1), 'YYYY-MM'),
                $4, p.amount::numeric, $5, ($6::date + make_interval(months => p.k::int - 1))::date, $7,
                CASE WHEN $9::int > 1 THEN grp.id END,
                CASE WHEN $9::int > 1 THEN p.k END,
-               CASE WHEN $9::int > 1 THEN $9::int END
+               CASE WHEN $9::int > 1 THEN $9::int END,
+               $10
         FROM unnest($8::text[]) WITH ORDINALITY AS p(amount, k)
         CROSS JOIN (SELECT ${invoiceOf("$3", "$6")} AS invoice) fi
         CROSS JOIN (SELECT gen_random_uuid() AS id) grp
         RETURNING id, installment_number AS number
       `, [
         userId, input.accountId, input.cardId, input.categoryId, input.description, input.date, input.type,
-        amounts, installments,
+        amounts, installments, input.method,
       ]).catch(referenceError);
       const first = rows.find(({ number }) => number === null || number === 1) ?? rows[0];
       return findOne(userId, first.id);
@@ -243,7 +249,7 @@ export function createTransactions(pool: Pool, timeZone: string) {
       const { rowCount } = await pool.query(`
         UPDATE transactions SET
           account_id = $3, card_id = $4, category_id = $5, amount = $6::numeric, description = $7,
-          date = $8::date, type = $9,
+          date = $8::date, type = $9, method = $10,
           invoice_month = CASE
             WHEN $4::uuid IS NULL THEN NULL
             WHEN card_id = $4 AND date = $8::date THEN invoice_month
@@ -252,7 +258,7 @@ export function createTransactions(pool: Pool, timeZone: string) {
         WHERE user_id = $1 AND id = $2
       `, [
         userId, id, next.accountId, next.cardId, next.categoryId, next.amount, next.description, next.date,
-        next.type,
+        next.type, next.method,
       ]).catch(referenceError);
       if (!rowCount) notFound("Lançamento não encontrado.");
       return findOne(userId, id);

@@ -1,7 +1,7 @@
 import type { Pool } from "pg";
 import { invalid, notFound } from "./http.js";
 import { checkReferences, transactionParsers } from "./transactions.js";
-import { type Fields, parseDate, parsePatch } from "./validation.js";
+import { type Fields, isId, parseDate, parseOptionalText, parsePatch } from "./validation.js";
 
 export const frequencies = ["weekly", "monthly", "yearly"] as const;
 type Frequency = (typeof frequencies)[number];
@@ -16,7 +16,31 @@ interface RecurrenceInput {
   frequency: Frequency;
   startDate: string;
   endDate: string | null;
+  /** Pix recorrente: sai de (ou entra em) uma conta, com favorecido e chave opcional. */
+  method: "pix" | null;
+  pixRecipient: string | null;
+  pixKey: string | null;
 }
+
+/**
+ * Normaliza e valida uma chave Pix: CPF (11 dígitos), CNPJ (14), e-mail, celular com +55
+ * ou chave aleatória. Vazio vira null.
+ */
+export function parsePixKey(value: unknown) {
+  const text = parseOptionalText(value, "A chave Pix", 140);
+  if (text === null) return null;
+  if (isId(text as unknown)) return text.toLowerCase();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text) && text.length <= 77) return text.toLowerCase();
+  const digits = text.replace(/\D/g, "");
+  if (text.startsWith("+")) {
+    if (/^55\d{10,11}$/.test(digits)) return `+${digits}`;
+  } else if (/^[\d.\-/\s]+$/.test(text) && (digits.length === 11 || digits.length === 14)) {
+    return digits;
+  }
+  return invalid("Chave Pix inválida. Use CPF, CNPJ, e-mail, celular com +55 ou a chave aleatória.");
+}
+
+const parsePixRecipient = (value: unknown) => parseOptionalText(value, "O favorecido", 80);
 
 function parseFrequency(value: unknown) {
   if (!frequencies.includes(value as Frequency)) invalid("Escolha a frequência: semanal, mensal ou anual.");
@@ -38,24 +62,38 @@ export function parseNewRecurrence(body: Fields): RecurrenceInput {
     frequency: parseFrequency(body.frequency),
     startDate: parseDate(body.startDate),
     endDate: parseEndDate(body.endDate),
+    method: transactionParsers.method(body.method),
+    pixRecipient: parsePixRecipient(body.pixRecipient),
+    pixKey: parsePixKey(body.pixKey),
   };
   if (input.endDate && input.endDate < input.startDate) invalid("A data final deve ser depois do início.");
+  checkPix(input);
   return input;
 }
 
+function checkPix(input: Pick<RecurrenceInput, "method" | "pixRecipient" | "pixKey">) {
+  if (input.method === "pix" && !input.pixRecipient) invalid("Informe o favorecido do Pix.");
+  if (input.method !== "pix" && (input.pixRecipient || input.pixKey)) {
+    invalid("Favorecido e chave só valem para Pix recorrente.");
+  }
+}
+
 /** Tipo, frequência e início não mudam; as alterações valem para as próximas ocorrências. */
+type RecurrencePatch = Pick<
+  RecurrenceInput, "amount" | "accountId" | "cardId" | "categoryId" | "description" | "endDate" | "pixRecipient" | "pixKey"
+>;
+
 export function parseRecurrencePatch(body: Fields) {
-  const patch = parsePatch<Pick<RecurrenceInput, "amount" | "accountId" | "cardId" | "categoryId" | "description" | "endDate">>(
-    body,
-    {
-      amount: transactionParsers.amount,
-      accountId: transactionParsers.accountId,
-      cardId: transactionParsers.cardId,
-      categoryId: transactionParsers.categoryId,
-      description: transactionParsers.description,
-      endDate: parseEndDate,
-    },
-  );
+  const patch = parsePatch<RecurrencePatch>(body, {
+    amount: transactionParsers.amount,
+    accountId: transactionParsers.accountId,
+    cardId: transactionParsers.cardId,
+    categoryId: transactionParsers.categoryId,
+    description: transactionParsers.description,
+    endDate: parseEndDate,
+    pixRecipient: parsePixRecipient,
+    pixKey: parsePixKey,
+  });
   if ("accountId" in patch || "cardId" in patch) {
     patch.accountId ??= null;
     patch.cardId ??= null;
@@ -69,6 +107,7 @@ const recurrenceSelect = `
          to_char(r.start_date, 'YYYY-MM-DD') AS "startDate", to_char(r.end_date, 'YYYY-MM-DD') AS "endDate",
          r.account_id AS "accountId", a.name AS "accountName", r.card_id AS "cardId", k.name AS "cardName",
          r.category_id AS "categoryId", c.name AS "categoryName", c.color AS "categoryColor",
+         r.method, r.pix_recipient AS "pixRecipient", r.pix_key AS "pixKey",
          to_char(next.day, 'YYYY-MM-DD') AS "nextDate",
          (SELECT count(*)::int FROM transactions t WHERE (t.user_id, t.recurrence_id) = (r.user_id, r.id))
            AS "transactionCount"
@@ -119,12 +158,16 @@ export function createRecurrences(pool: Pool, timeZone: string) {
       inserted AS (
         INSERT INTO transactions (
           user_id, account_id, card_id, invoice_month, category_id, amount, description, date, type,
-          recurrence_id, recurrence_date
+          recurrence_id, recurrence_date, method
         )
         SELECT d.user_id, d.account_id, d.card_id,
                (SELECT card_invoice_month(k.closing_day, k.due_day, d.occurrence)
                 FROM credit_cards k WHERE k.user_id = d.user_id AND k.id = d.card_id),
-               d.category_id, d.amount, d.description, d.occurrence, d.type, d.id, d.occurrence
+               d.category_id, d.amount,
+               COALESCE(d.description, CASE WHEN d.method = 'pix' THEN
+                 CASE d.type WHEN 'income' THEN 'Pix de ' ELSE 'Pix para ' END || d.pix_recipient
+               END),
+               d.occurrence, d.type, d.id, d.occurrence, d.method
         FROM due d
         WHERE d.occurrence <= d.until AND d.occurrence > COALESCE(d.generated_until, d.start_date - 1)
         ON CONFLICT DO NOTHING
@@ -150,12 +193,13 @@ export function createRecurrences(pool: Pool, timeZone: string) {
       await checkReferences(pool, userId, input);
       const { rows: [row] } = await pool.query<{ id: string }>(`
         INSERT INTO recurrences (
-          user_id, type, amount, account_id, card_id, category_id, description, frequency, start_date, end_date
-        ) VALUES ($1, $2, $3::numeric, $4, $5, $6, $7, $8, $9::date, $10::date)
+          user_id, type, amount, account_id, card_id, category_id, description, frequency, start_date, end_date,
+          method, pix_recipient, pix_key
+        ) VALUES ($1, $2, $3::numeric, $4, $5, $6, $7, $8, $9::date, $10::date, $11, $12, $13)
         RETURNING id
       `, [
         userId, input.type, input.amount, input.accountId, input.cardId, input.categoryId, input.description,
-        input.frequency, input.startDate, input.endDate,
+        input.frequency, input.startDate, input.endDate, input.method, input.pixRecipient, input.pixKey,
       ]);
       await materialize(userId);
       return findOne(userId, row.id);
@@ -165,12 +209,16 @@ export function createRecurrences(pool: Pool, timeZone: string) {
       const next = { ...(await findOne(userId, id)), ...patch };
       await checkReferences(pool, userId, next);
       if (next.endDate && next.endDate < next.startDate) invalid("A data final deve ser depois do início.");
+      checkPix(next);
       await pool.query(`
         UPDATE recurrences SET
           amount = $3::numeric, account_id = $4, card_id = $5, category_id = $6, description = $7,
-          end_date = $8::date
+          end_date = $8::date, pix_recipient = $9, pix_key = $10
         WHERE user_id = $1 AND id = $2
-      `, [userId, id, next.amount, next.accountId, next.cardId, next.categoryId, next.description, next.endDate]);
+      `, [
+        userId, id, next.amount, next.accountId, next.cardId, next.categoryId, next.description, next.endDate,
+        next.pixRecipient, next.pixKey,
+      ]);
       await materialize(userId);
       return findOne(userId, id);
     },

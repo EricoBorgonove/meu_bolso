@@ -32,6 +32,8 @@ interface TransactionDialogProps {
   createLabel?: string;
   /** Repetição pré-selecionada num lançamento novo. */
   defaultRepeat?: Frequency;
+  /** Marca o lançamento novo como Pix. */
+  defaultPix?: boolean;
 }
 
 export function TransactionDialog({ createLabel = "Novo lançamento", ...props }: TransactionDialogProps) {
@@ -55,7 +57,7 @@ export function TransactionDialog({ createLabel = "Novo lançamento", ...props }
 }
 
 function TransactionForm({
-  accounts, cards, categories, transaction, recurrence, monthKey, source, defaultRepeat, onDone,
+  accounts, cards, categories, transaction, recurrence, monthKey, source, defaultRepeat, defaultPix, onDone,
 }: Omit<TransactionDialogProps, "createLabel"> & { onDone: () => void }) {
   const editing = transaction ?? recurrence;
   const initialSource = editing
@@ -63,6 +65,8 @@ function TransactionForm({
     : source ?? (accounts[0] ? `account:${accounts[0].id}` : `card:${cards[0]?.id}`);
   const [type, setType] = useState<Category["type"]>(editing?.type ?? "expense");
   const [repeat, setRepeat] = useState<Frequency | "none">(defaultRepeat ?? "none");
+  const [sourceValue, setSourceValue] = useState(initialSource);
+  const [pix, setPix] = useState(editing ? editing.method === "pix" : Boolean(defaultPix));
   // O formulário só é montado no navegador, ao abrir o diálogo; a data local é segura aqui.
   const [defaultDate] = useState(() => {
     if (transaction) return transaction.date;
@@ -77,9 +81,12 @@ function TransactionForm({
   const defaultCategory = options.find(({ id }) => id === editing?.categoryId)?.id ?? options[0]?.id;
   // Cartão de crédito só recebe despesas; numa receita, a origem volta para a primeira conta.
   const usableCards = type === "expense" ? cards : [];
-  const defaultSource = type === "income" && initialSource.startsWith("card:")
+  const selectedSource = type === "income" && sourceValue.startsWith("card:")
     ? `account:${accounts[0]?.id}`
-    : initialSource;
+    : sourceValue;
+  // Pix só vale em conta. Numa recorrência Pix, o tipo e o favorecido aparecem no formulário.
+  const pixAllowed = selectedSource.startsWith("account:");
+  const pixRecurring = pix && pixAllowed && (recurrence ? recurrence.method === "pix" : !transaction && repeat !== "none");
 
   return (
     <form action={formAction} className="space-y-4 px-5 py-4">
@@ -173,13 +180,20 @@ function TransactionForm({
         <label htmlFor="tx-source" className={labelClass}>
           {type === "income" ? "Entra na conta" : "Pago com"}
         </label>
-        <select key={type} id="tx-source" name="source" required defaultValue={defaultSource} className={fieldClass}>
+        <select
+          id="tx-source"
+          name="source"
+          required
+          value={selectedSource}
+          onChange={(event) => setSourceValue(event.target.value)}
+          className={fieldClass}
+        >
           <optgroup label="Contas">
             {accounts.map((account) => (
               <option key={account.id} value={`account:${account.id}`}>{account.name}</option>
             ))}
           </optgroup>
-          {usableCards.length > 0 ? (
+          {usableCards.length > 0 && recurrence?.method !== "pix" ? (
             <optgroup label="Cartões de crédito">
               {usableCards.map((card) => (
                 <option key={card.id} value={`card:${card.id}`}>{card.name}</option>
@@ -187,12 +201,63 @@ function TransactionForm({
             </optgroup>
           ) : null}
         </select>
-        {type === "expense" && cards.length > 0 ? (
+        {type === "expense" && cards.length > 0 && !pixAllowed ? (
           <p className="text-xs text-slate-500">
             No cartão, a compra entra na fatura e só sai da conta quando a fatura for paga.
           </p>
         ) : null}
       </div>
+
+      {pixAllowed && !recurrence ? (
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            name="method"
+            value="pix"
+            checked={pix}
+            onChange={(event) => setPix(event.target.checked)}
+            className="h-4 w-4 accent-emerald-600"
+          />
+          {type === "income" ? "Recebido via Pix" : "Pago via Pix"}
+        </label>
+      ) : null}
+
+      {pixRecurring ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-1">
+            <label htmlFor="tx-pix-recipient" className={labelClass}>
+              {type === "income" ? "Quem paga" : "Favorecido"}
+            </label>
+            <input
+              id="tx-pix-recipient"
+              name="pixRecipient"
+              required
+              maxLength={80}
+              placeholder="Nome de quem recebe"
+              defaultValue={recurrence?.pixRecipient ?? ""}
+              className={fieldClass}
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="tx-pix-key" className={labelClass}>
+              Chave Pix <span className="font-normal text-slate-500">(opcional)</span>
+            </label>
+            <input
+              id="tx-pix-key"
+              name="pixKey"
+              maxLength={140}
+              autoComplete="off"
+              placeholder="CPF, CNPJ, e-mail, +55… ou aleatória"
+              defaultValue={recurrence?.pixKey ?? ""}
+              className={fieldClass}
+            />
+          </div>
+          <p className="text-xs text-slate-500 sm:col-span-2">
+            Cada data vira um lançamento “Pix {type === "income" ? "de" : "para"} …” na conta. O app registra; a
+            transferência continua sendo feita no seu banco.
+          </p>
+        </div>
+      ) : null}
 
       {!editing && type === "expense" && repeat === "none" ? (
         <div className="space-y-1">
