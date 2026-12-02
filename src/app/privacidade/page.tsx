@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Logo } from "@/components/brand/logo";
 
 export const metadata: Metadata = { title: "Política de privacidade" };
 
@@ -19,7 +20,8 @@ export default function PrivacidadePage() {
     <div className="min-h-screen bg-gradient-to-b from-brand-50 via-white to-slate-50 px-4 py-10">
       <article className="mx-auto max-w-2xl space-y-6 rounded-2xl border border-brand-100/80 bg-white/95 p-6 shadow-sm sm:p-8">
         <header className="space-y-1">
-          <Link href="/" className="text-sm font-semibold text-brand-700">Meu Bolso</Link>
+          
+          <Link href="/" aria-label="Meu Bolso — início" className="mb-3 inline-flex"><Logo size="sm" /></Link>
           <h1 className="text-2xl font-bold tracking-tight text-navy-950">Política de privacidade</h1>
           <p className="text-sm text-slate-500">Atualizada em 2 de dezembro de 2026.</p>
         </header>

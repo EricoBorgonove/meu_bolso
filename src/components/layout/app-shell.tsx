@@ -8,6 +8,7 @@ import { logoutAction } from "@/actions/auth";
 import { navItems } from "@/components/layout/nav-items";
 import { usePrivacy } from "@/components/privacy/privacy-provider";
 import { PrivacyToggle } from "@/components/privacy/privacy-toggle";
+import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 
 /**
@@ -54,7 +55,7 @@ export function AppShell({ user, children }: {
         >
           <Menu className="h-6 w-6" aria-hidden />
         </button>
-        <Brand compact />
+        <Logo size="sm" />
         <PrivacyToggle className="ml-auto p-2 text-brand-900 hover:bg-white/80" />
       </header>
 
@@ -76,7 +77,7 @@ export function AppShell({ user, children }: {
         )}
       >
         <div className="flex h-16 items-center gap-2 border-b border-brand-50 px-4">
-          <Brand />
+          <Logo size="sm" />
           <button
             type="button"
             className="ml-auto rounded-lg p-2 text-slate-500 hover:bg-brand-50 lg:hidden"
@@ -119,25 +120,6 @@ export function AppShell({ user, children }: {
       <main className="min-w-0 flex-1">
         <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">{children}</div>
       </main>
-    </div>
-  );
-}
-
-function Brand({ compact = false }: { compact?: boolean }) {
-  return (
-    <div className="flex min-w-0 items-center gap-2">
-      <div
-        className={cn(
-          "flex shrink-0 items-center justify-center rounded-lg bg-brand-600 font-bold text-white shadow-sm",
-          compact ? "h-8 w-8 text-sm" : "h-9 w-9 text-lg",
-        )}
-      >
-        MB
-      </div>
-      <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-navy-950">Meu Bolso</p>
-        {compact ? null : <p className="truncate text-xs text-slate-500">Controle financeiro</p>}
-      </div>
     </div>
   );
 }

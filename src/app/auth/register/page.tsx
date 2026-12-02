@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { AuthPage } from "@/components/auth/auth-page";
 import { GoogleButton, GoogleNotice } from "@/components/auth/google-button";
 import { RegisterForm } from "@/components/auth/register-form";
 import { googleEnabled } from "@/lib/google";
@@ -11,23 +11,10 @@ export const metadata: Metadata = {
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
   const [{ google }, withGoogle] = await Promise.all([searchParams, googleEnabled()]);
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-brand-50 via-white to-slate-50 px-4 py-12">
-      <div className="mb-8 text-center">
-        <Link href="/" className="inline-flex items-center gap-2">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-lg font-bold text-white shadow-sm">
-            MB
-          </span>
-          <span className="text-lg font-semibold text-navy-950">Meu Bolso</span>
-        </Link>
-        <p className="mt-2 text-sm text-slate-600">
-          Conta própria do app — dados isolados por usuário no banco.
-        </p>
-      </div>
-      <div className="w-full max-w-md space-y-3">
-        <GoogleNotice code={google} />
-        {withGoogle ? <GoogleButton /> : null}
-        <RegisterForm />
-      </div>
-    </div>
+    <AuthPage subtitle="Crie sua conta para organizar suas finanças.">
+      <GoogleNotice code={google} />
+      {withGoogle ? <GoogleButton /> : null}
+      <RegisterForm />
+    </AuthPage>
   );
 }

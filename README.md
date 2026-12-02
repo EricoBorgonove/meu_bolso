@@ -16,6 +16,14 @@ Um lançamento numa conta pode ser marcado como **Pix**. Em **Recorrentes**, o b
 
 Na tela **Orçamentos**, você define um teto de gasto por categoria de despesa em cada mês, como "Alimentação até R$ 800". A tela mostra quanto já foi gasto, quanto resta e avisa quando o teto é ultrapassado. O gasto soma as despesas da categoria no mês, em contas e cartões. Num mês vazio, o botão **Copiar do mês anterior** repete os tetos do mês passado. O **Painel** mostra os orçamentos mais apertados, um alerta quando algum passa do teto e a fatura atual de cada cartão.
 
+## Identidade visual
+
+A logo é o bolso verde com uma nota de dinheiro, redesenhada em SVG no componente `src/components/brand/logo.tsx`. O nome "Meu Bolso" é texto, não imagem. O mesmo símbolo é o ícone da aba (`src/app/icon.svg`), com costuras mais grossas para ficar legível em tamanho pequeno. As cores da marca ficam em `src/app/globals.css` como escalas do Tailwind:
+- `brand`: verde `#01570C` no tom 600 e verde-claro `#DAF9B9` no tom 100;
+- `navy`: azul-marinho `#0A1424` no tom 950;
+- `graphite`: `#2A2828`;
+- o amarelo dourado `#F59E0B` é o `amber-500` do Tailwind. Ele só aparece em detalhes e fundos de alerta, porque como texto sobre o branco o contraste não é suficiente.
+
 ## Segurança
 
 O site envia cabeçalhos de segurança em todas as respostas. A Content Security Policy usa um nonce novo a cada página (`src/proxy.ts`): só rodam os scripts que o próprio Next.js renderizou, e o site não pode ser aberto dentro de outro site. Por isso todas as páginas são renderizadas por requisição. Os demais cabeçalhos ficam em `next.config.ts`: HSTS (o navegador passa a usar só HTTPS), `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` e uma `Permissions-Policy` que bloqueia câmera, microfone, localização e pagamentos.
