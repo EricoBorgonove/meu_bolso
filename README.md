@@ -16,6 +16,10 @@ Um lançamento numa conta pode ser marcado como **Pix**. Em **Recorrentes**, o b
 
 Na tela **Orçamentos**, você define um teto de gasto por categoria de despesa em cada mês, como "Alimentação até R$ 800". A tela mostra quanto já foi gasto, quanto resta e avisa quando o teto é ultrapassado. O gasto soma as despesas da categoria no mês, em contas e cartões. Num mês vazio, o botão **Copiar do mês anterior** repete os tetos do mês passado. O **Painel** mostra os orçamentos mais apertados, um alerta quando algum passa do teto e a fatura atual de cada cartão.
 
+## Segurança
+
+O site envia cabeçalhos de segurança em todas as respostas. A Content Security Policy usa um nonce novo a cada página (`src/proxy.ts`): só rodam os scripts que o próprio Next.js renderizou, e o site não pode ser aberto dentro de outro site. Por isso todas as páginas são renderizadas por requisição. Os demais cabeçalhos ficam em `next.config.ts`: HSTS (o navegador passa a usar só HTTPS), `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` e uma `Permissions-Policy` que bloqueia câmera, microfone, localização e pagamentos.
+
 ## Instalação na VPS
 
 Requer Docker Engine com o plugin Docker Compose e um proxy reverso HTTPS. A instalação inicial cria um banco vazio.

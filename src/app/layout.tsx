@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./globals.css";
@@ -11,11 +12,16 @@ export const metadata: Metadata = {
   description: "Controle financeiro pessoal.",
 };
 
-export default function RootLayout({
+/**
+ * Toda página é renderizada por requisição: o nonce da CSP (src/proxy.ts) só chega aos scripts
+ * de páginas dinâmicas.
+ */
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await connection();
   return (
     <html
       lang="pt-BR"
