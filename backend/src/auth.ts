@@ -268,7 +268,7 @@ export function createAuth(pool: Pool, secret: string) {
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
-        for (const table of ["card_payments", "transactions", "recurrences"]) {
+        for (const table of ["card_payments", "transactions", "recurrences", "investment_movements", "investment_assets"]) {
           await client.query(`DELETE FROM ${table} WHERE user_id = $1`, [session.userId]);
         }
         await client.query("DELETE FROM app_users WHERE id = $1", [session.userId]);

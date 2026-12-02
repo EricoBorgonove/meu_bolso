@@ -35,14 +35,17 @@ export function parseAccountPatch(body: Fields) {
 function constraint(error: unknown): never {
   const code = (error as { code?: string }).code;
   if (code === "23505") conflict("Já existe uma conta com este nome.");
-  if (code === "23503") conflict("Esta conta tem lançamentos, pagamentos de fatura ou recorrências. Exclua ou mova-os antes de excluí-la.");
+  if (code === "23503") conflict("Esta conta tem lançamentos, pagamentos de fatura, recorrências ou movimentações de investimento. Exclua ou mova-os antes de excluí-la.");
   throw error;
 }
 
-/** Saldo = saldo inicial + receitas − despesas da conta − faturas de cartão pagas com ela. */
+/**
+ * Saldo = saldo inicial + receitas − despesas da conta − faturas de cartão pagas com ela
+ * − aportes em investimentos + resgates e proventos que voltaram para ela.
+ */
 const accountSelect = `
   SELECT a.id, a.name, a.type, a.initial_balance::text AS "initialBalance",
-         (a.initial_balance + flows.total - payments.total)::text AS balance,
+         (a.initial_balance + flows.total - payments.total + investing.total)::text AS balance,
          flows.count AS "transactionCount"
   FROM accounts a
   CROSS JOIN LATERAL (
@@ -54,6 +57,10 @@ const accountSelect = `
     SELECT COALESCE(sum(amount), 0.00) AS total
     FROM card_payments WHERE (user_id, account_id) = (a.user_id, a.id)
   ) payments
+  CROSS JOIN LATERAL (
+    SELECT COALESCE(sum(CASE type WHEN 'buy' THEN -amount ELSE amount END), 0.00) AS total
+    FROM investment_movements WHERE (user_id, cash_account_id) = (a.user_id, a.id)
+  ) investing
 `;
 
 export function createAccounts(pool: Pool) {

@@ -9,6 +9,9 @@ import { createCategories, parseCategoryPatch, parseNewCategory } from "./catego
 import { createPool } from "./db.js";
 import { createRecurrences, parseNewRecurrence, parseRecurrencePatch } from "./recurrences.js";
 import { createFinanceQueries } from "./finance.js";
+import {
+  createInvestments, parseAssetPatch, parseInvestmentAccountPatch, parseNewAsset, parseNewInvestmentAccount,
+} from "./investments.js";
 import { HttpError, invalid, notFound } from "./http.js";
 import {
   createTransactions, parseNewTransaction, parseSourceFilter, parseTransactionPatch,
@@ -31,6 +34,7 @@ const transactions = createTransactions(pool, timeZone);
 const cards = createCards(pool, timeZone);
 const budgets = createBudgets(pool, timeZone);
 const recurrences = createRecurrences(pool, timeZone);
+const investments = createInvestments(pool);
 
 const app = express();
 app.disable("x-powered-by");
@@ -90,6 +94,9 @@ const cardId = (request: Request) => routeId(request, "Cartão não encontrado."
 const budgetId = (request: Request) => routeId(request, "Orçamento não encontrado.");
 const recurrenceId = (request: Request) => routeId(request, "Recorrência não encontrada.");
 const paymentId = (request: Request) => routeId(request, "Pagamento não encontrado.", "paymentId");
+const investmentId = (request: Request) => routeId(request, "Conta de investimento não encontrada.");
+const assetId = (request: Request) => routeId(request, "Ativo não encontrado.");
+const movementId = (request: Request) => routeId(request, "Movimentação não encontrada.");
 
 app.get("/v1/auth/session", authenticated(({ userId, email }) => ({ userId, email })));
 app.delete("/v1/auth/me", auth.deleteAccount);
@@ -166,6 +173,36 @@ app.post("/v1/cards/:id/payments", authenticated(({ userId }, request) => (
 app.delete("/v1/cards/:id/payments/:paymentId", authenticated(({ userId }, request) => (
   cards.removePayment(userId, cardId(request), paymentId(request))
 ), 204));
+
+app.get("/v1/investments", authenticated(({ userId }) => investments.summary(userId)));
+app.post("/v1/investments", authenticated(({ userId }, request) => (
+  investments.createAccount(userId, parseNewInvestmentAccount(parseBody(request.body)))
+), 201));
+app.get("/v1/investments/:id", authenticated(({ userId }, request) => investments.detail(userId, investmentId(request))));
+app.patch("/v1/investments/:id", authenticated(({ userId }, request) => (
+  investments.updateAccount(userId, investmentId(request), parseInvestmentAccountPatch(parseBody(request.body)))
+)));
+app.delete("/v1/investments/:id", authenticated(({ userId }, request) => (
+  investments.removeAccount(userId, investmentId(request))
+), 204));
+app.post("/v1/investments/:id/assets", authenticated(({ userId }, request) => (
+  investments.createAsset(userId, investmentId(request), parseNewAsset(parseBody(request.body)))
+), 201));
+app.patch("/v1/investment-assets/:id", authenticated(({ userId }, request) => (
+  investments.updateAsset(userId, assetId(request), parseAssetPatch(parseBody(request.body)))
+)));
+app.delete("/v1/investment-assets/:id", authenticated(({ userId }, request) => (
+  investments.removeAsset(userId, assetId(request))
+), 204));
+app.post("/v1/investment-assets/:id/movements", authenticated(({ userId }, request) => (
+  investments.addMovement(userId, assetId(request), parseBody(request.body))
+), 201));
+app.post("/v1/investment-assets/:id/value", authenticated(({ userId }, request) => (
+  investments.updateValue(userId, assetId(request), parseBody(request.body))
+)));
+app.delete("/v1/investment-movements/:id", authenticated(({ userId }, request) => (
+  investments.removeMovement(userId, movementId(request))
+)));
 
 app.get("/v1/recurrences", authenticated(({ userId }) => recurrences.list(userId)));
 app.post("/v1/recurrences", authenticated(({ userId }, request) => (
