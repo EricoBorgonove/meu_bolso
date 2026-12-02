@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Download, Share, SquarePlus, X } from "lucide-react";
+import { Download, EllipsisVertical, Share, SquarePlus, X, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 /** Evento do Chrome/Edge que permite abrir a janela de instalação na hora certa. */
 interface InstallPromptEvent extends Event {
@@ -25,23 +26,51 @@ function useStandalone() {
   );
 }
 
-/** iPhone ou iPad no Safari: lá não existe janela de instalação, só "Adicionar à Tela de Início". */
-function useIos() {
-  return useSyncExternalStore(
+type Platform = "ios" | "android" | "other";
+
+/**
+ * Celular em que a instalação pode ser feita pelo menu do navegador, mesmo sem a janela de
+ * instalação: iPhone/iPad (Safari) e Android (Firefox e outros que não emitem beforeinstallprompt).
+ */
+function usePlatform() {
+  return useSyncExternalStore<Platform>(
     () => () => {},
     () => /iPhone|iPad|iPod/.test(navigator.userAgent)
-      || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
-    () => false,
+      || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+      ? "ios"
+      : /Android/.test(navigator.userAgent) ? "android" : "other",
+    () => "other",
   );
 }
 
+/** Passos para instalar pelo menu do navegador, quando não há janela de instalação. */
+const manualSteps: Record<Exclude<Platform, "other">, { title: string; steps: { icon: LucideIcon; text: ReactNode }[] }> = {
+  ios: {
+    title: "Instalar no iPhone",
+    steps: [
+      { icon: Share, text: <>No Safari, toque em <strong>Compartilhar</strong>, na barra de baixo.</> },
+      { icon: SquarePlus, text: <>Role e toque em <strong>Adicionar à Tela de Início</strong>.</> },
+      { icon: Download, text: <>Toque em <strong>Adicionar</strong>. O Meu Bolso aparece com os outros apps.</> },
+    ],
+  },
+  android: {
+    title: "Instalar no Android",
+    steps: [
+      { icon: EllipsisVertical, text: <>Abra o <strong>menu do navegador</strong>, no canto da tela (o ícone de três pontos).</> },
+      { icon: SquarePlus, text: <>Toque em <strong>Instalar</strong> ou <strong>Adicionar à tela inicial</strong>.</> },
+      { icon: Download, text: <>Confirme. O Meu Bolso aparece com os outros apps.</> },
+    ],
+  },
+};
+
 /**
- * Botão "Instalar app" do menu. Some quando o app já está instalado. No Chrome e no Edge, abre a
- * janela de instalação; no iPhone, mostra como adicionar à tela de início.
+ * Botão "Instalar app" do menu. Some quando o app já está instalado. Se o navegador oferece a
+ * janela de instalação (Chrome, Edge, Samsung Internet), abre-a; no iPhone e nos outros navegadores
+ * do Android, como o Firefox, mostra como instalar pelo menu do navegador.
  */
 export function InstallButton({ onDone }: { onDone?: () => void }) {
   const standalone = useStandalone();
-  const ios = useIos();
+  const platform = usePlatform();
   const [prompt, setPrompt] = useState<InstallPromptEvent | null>(null);
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
 
@@ -59,7 +88,8 @@ export function InstallButton({ onDone }: { onDone?: () => void }) {
     };
   }, []);
 
-  if (standalone || (!prompt && !ios)) return null;
+  if (standalone || (!prompt && platform === "other")) return null;
+  const manual = platform === "other" ? null : manualSteps[platform];
 
   async function install() {
     if (prompt) {
@@ -88,7 +118,7 @@ export function InstallButton({ onDone }: { onDone?: () => void }) {
         className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-brand-100 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/40"
       >
         <div className="flex items-center justify-between border-b border-brand-50 px-5 py-4">
-          <h2 id="install-title" className="text-lg font-semibold text-navy-950">Instalar no iPhone</h2>
+          <h2 id="install-title" className="text-lg font-semibold text-navy-950">{manual?.title}</h2>
           <button
             type="button"
             onClick={() => dialog?.close()}
@@ -99,11 +129,7 @@ export function InstallButton({ onDone }: { onDone?: () => void }) {
           </button>
         </div>
         <ol className="space-y-4 px-5 py-5 text-sm text-slate-700">
-          {[
-            { icon: Share, text: <>No Safari, toque em <strong>Compartilhar</strong>, na barra de baixo.</> },
-            { icon: SquarePlus, text: <>Role e toque em <strong>Adicionar à Tela de Início</strong>.</> },
-            { icon: Download, text: <>Toque em <strong>Adicionar</strong>. O Meu Bolso aparece com os outros apps.</> },
-          ].map(({ icon: Icon, text }, index) => (
+          {manual?.steps.map(({ icon: Icon, text }, index) => (
             <li key={index} className="flex items-start gap-3">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-800">
                 <Icon className="h-4 w-4" aria-hidden />
