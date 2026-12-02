@@ -5,7 +5,8 @@ import type { Pool } from "pg";
 import { HttpError, invalid, notFound } from "./http.js";
 import { maxPasswordBytes, passwordProblem } from "./passwords.js";
 import { type AttemptKind, createThrottle, waitMessage } from "./throttle.js";
-import { type Fields, isId, parseBody, parseRequiredText } from "./validation.js";
+import { type PersonInput, type ProfilePatch, parsePerson } from "./people.js";
+import { isId, parseBody } from "./validation.js";
 
 const cookieName = "mb_session";
 const sessionSeconds = 7 * 24 * 60 * 60;
@@ -23,13 +24,10 @@ interface User {
   email: string;
 }
 
-/** Nome de quem usa o app, com espaços repetidos reduzidos a um. */
-export function parseName(value: unknown) {
-  return parseRequiredText(value, "Seu nome", 80).replace(/\s+/g, " ");
-}
-
-export function parseProfilePatch(body: Fields) {
-  return { name: parseName(body.name) };
+/** Hoje no fuso do app, para calcular a idade. */
+function today() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: process.env.APP_TIME_ZONE ?? "America/Manaus" })
+    .format(new Date());
 }
 
 /**
@@ -154,21 +152,39 @@ export function createAuth(pool: Pool, secret: string) {
         response.status(400).json({ error: "Informe um e-mail válido." });
         return;
       }
-      const name = parseName(request.body?.name);
+      const body = parseBody(request.body);
+      const person: PersonInput = parsePerson(body, today());
       const problem = passwordProblem(password, email);
       if (problem) {
         response.status(400).json({ error: problem });
         return;
       }
+      if (body.acceptTerms !== true && body.acceptTerms !== "true") {
+        response.status(400).json({ error: "Aceite a política de privacidade para criar a conta." });
+        return;
+      }
       const ip = clientIp(request);
       if (await blocked("register", email, ip, response)) return;
-      const { rows: [user] } = await pool.query<User>(`
-        INSERT INTO app_users (email, name, password_hash)
-        VALUES ($1, $2, $3) ON CONFLICT (email) DO NOTHING RETURNING id, email
-      `, [email, name, await hash(password, 12)]);
+      let user: User | undefined;
+      let duplicate: string | null = null;
+      try {
+        ({ rows: [user] } = await pool.query<User>(`
+          INSERT INTO app_users (email, password_hash, name, cpf, birth_date, phone, city, state, terms_accepted_at)
+          VALUES ($1, $2, $3, $4, $5::date, $6, $7, $8, now()) RETURNING id, email
+        `, [
+          email, await hash(password, 12), person.name, person.cpf, person.birthDate,
+          person.phone, person.city, person.state,
+        ]));
+      } catch (error) {
+        const { code, constraint } = error as { code?: string; constraint?: string };
+        if (code !== "23505") throw error;
+        duplicate = constraint === "app_users_cpf_key"
+          ? "Já existe uma conta com este CPF."
+          : "Este e-mail já está cadastrado.";
+      }
       await throttle.record("register", email, ip, Boolean(user));
       if (!user) {
-        response.status(409).json({ error: "Este e-mail já está cadastrado." });
+        response.status(409).json({ error: duplicate });
         return;
       }
       await setSession(request, response, user, 201);
@@ -250,14 +266,20 @@ export function createAuth(pool: Pool, secret: string) {
     /** Dados da conta para a tela de perfil. */
     async me(userId: string) {
       const { rows: [user] } = await pool.query(`
-        SELECT id AS "userId", email, name, created_at AS "createdAt" FROM app_users WHERE id = $1
+        SELECT id AS "userId", email, name, cpf, to_char(birth_date, 'YYYY-MM-DD') AS "birthDate",
+               phone, city, state, terms_accepted_at AS "termsAcceptedAt", created_at AS "createdAt"
+        FROM app_users WHERE id = $1
       `, [userId]);
       if (!user) notFound("Conta não encontrada.");
       return user;
     },
 
-    async updateProfile(userId: string, patch: { name: string }) {
-      await pool.query("UPDATE app_users SET name = $2 WHERE id = $1", [userId, patch.name]);
+    async updateProfile(userId: string, patch: ProfilePatch) {
+      await pool.query(`
+        UPDATE app_users SET name = COALESCE($2, name), phone = COALESCE($3, phone),
+                             city = COALESCE($4, city), state = COALESCE($5, state)
+        WHERE id = $1
+      `, [userId, patch.name ?? null, patch.phone ?? null, patch.city ?? null, patch.state ?? null]);
       return this.me(userId);
     },
 

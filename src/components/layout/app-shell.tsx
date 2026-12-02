@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
  * - Desktop (≥ lg): menu lateral fixo ao lado do conteúdo.
  */
 export function AppShell({ user, children }: {
-  user: { email: string; name: string | null };
+  user: { email: string; name: string };
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -99,7 +99,7 @@ export function AppShell({ user, children }: {
           >
             <UserRound className="h-5 w-5 shrink-0" aria-hidden />
             <span className="min-w-0">
-              <span className="block truncate text-sm font-medium">{user.name ?? "Meu perfil"}</span>
+              <span className="block truncate text-sm font-medium">{user.name}</span>
               <span className="block truncate text-xs text-slate-500" title={user.email}>{user.email}</span>
             </span>
           </Link>

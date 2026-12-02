@@ -9,7 +9,10 @@ async function authenticate(path: string, formData: FormData): Promise<AuthFormS
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
   const body: Record<string, string> = { email, password };
-  if (formData.has("name")) body.name = String(formData.get("name"));
+  for (const name of ["name", "cpf", "birthDate", "phone", "city", "state"]) {
+    if (formData.has(name)) body[name] = String(formData.get(name));
+  }
+  if (formData.has("acceptTerms")) body.acceptTerms = String(formData.get("acceptTerms") === "on");
 
   try {
     const response = await apiRequest(path, body);

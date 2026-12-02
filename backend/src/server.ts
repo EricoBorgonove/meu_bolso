@@ -1,6 +1,7 @@
 import express, { type ErrorRequestHandler, type Request, type Response } from "express";
 import { createAccounts, parseAccountPatch, parseNewAccount } from "./accounts.js";
-import { createAuth, parseProfilePatch } from "./auth.js";
+import { createAuth } from "./auth.js";
+import { parseProfilePatch } from "./people.js";
 import { createBudgets, parseBudgetPatch, parseNewBudget } from "./budgets.js";
 import { createCards, parseCardPatch, parseNewCard, parseNewPayment } from "./cards.js";
 import { createCategories, parseCategoryPatch, parseNewCategory } from "./categories.js";

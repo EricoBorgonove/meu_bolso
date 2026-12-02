@@ -24,7 +24,7 @@ export default async function PerfilPage() {
       <section className={`${cardClass} p-5 sm:p-6`} aria-labelledby="perfil-dados">
         <h2 id="perfil-dados" className="text-lg font-semibold text-emerald-950">Dados pessoais</h2>
         <p className="mb-4 mt-1 text-sm text-slate-600">
-          {user.name ? `Conta criada em ${since}.` : "Sua conta ainda não tem nome. Preencha abaixo."}
+          Conta criada em {since}.
         </p>
         <ProfileForm user={user} />
       </section>

@@ -7,7 +7,12 @@ import { sessionCookieName } from "@/lib/api";
 import { field, mutate, resourcePath } from "@/lib/mutation";
 
 export async function updateProfileAction(_prev: FormState, formData: FormData) {
-  return mutate("/v1/auth/me", "PATCH", { name: field(formData, "name") });
+  return mutate("/v1/auth/me", "PATCH", {
+    name: field(formData, "name"),
+    phone: field(formData, "phone"),
+    city: field(formData, "city"),
+    state: field(formData, "state"),
+  });
 }
 
 export async function revokeSessionAction(_prev: FormState, formData: FormData) {

@@ -4,6 +4,31 @@ import pg from "pg";
 
 export const password = "Test-only-strong-password";
 
+/** Acrescenta os dois dígitos verificadores a 9 dígitos. */
+export function cpfFrom(base) {
+  const digits = [...base].map(Number);
+  for (const position of [9, 10]) {
+    const sum = digits.slice(0, position).reduce((total, digit, index) => total + digit * (position + 1 - index), 0);
+    digits.push(((sum * 10) % 11) % 10);
+  }
+  return digits.join("");
+}
+
+/** Dados pessoais válidos, com um CPF aleatório diferente a cada chamada. */
+export function person(overrides = {}) {
+  const base = String(Math.floor(Math.random() * 1e9)).padStart(9, "0");
+  return {
+    name: "Pessoa de Teste",
+    cpf: cpfFrom(base),
+    birthDate: "1990-05-20",
+    phone: "(92) 99123-4567",
+    city: "Manaus",
+    state: "AM",
+    acceptTerms: true,
+    ...overrides,
+  };
+}
+
 /** Abre o ambiente de teste: requisições à API, banco de migração e limpeza das contas criadas. */
 export function setup() {
   const api = process.env.TEST_API_URL;
@@ -38,7 +63,7 @@ export function setup() {
 
     async register(prefix) {
       const email = `${prefix}-${runId}@example.com`;
-      const response = await request("auth/register", { body: { email, name: `Pessoa ${prefix}`, password } });
+      const response = await request("auth/register", { body: { ...person({ name: `Pessoa ${prefix}` }), email, password } });
       assert.equal(response.status, 201);
       emails.push(email);
       const { userId } = await response.json();

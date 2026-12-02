@@ -169,8 +169,15 @@ export interface BudgetsData {
 export interface UserProfile {
   userId: string;
   email: string;
-  /** Contas criadas antes do campo nome podem não ter nome. */
-  name: string | null;
+  name: string;
+  /** Só os 11 dígitos. */
+  cpf: string;
+  birthDate: string;
+  /** DDD + número, só dígitos. */
+  phone: string;
+  city: string;
+  state: string;
+  termsAcceptedAt: string;
   createdAt: string;
 }
 

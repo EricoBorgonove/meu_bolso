@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { password, setup } from "./helpers.mjs";
+import { password, person, setup } from "./helpers.mjs";
 
 test("limite de tentativas: bloqueia senha errada repetida e cadastros em massa", async () => {
   const t = setup();
@@ -44,13 +44,13 @@ test("limite de tentativas: bloqueia senha errada repetida e cadastros em massa"
     const register = (prefix) => {
       const address = t.email(prefix);
       t.track(address);
-      return request("auth/register", { body: { email: address, name: "Massa", password }, from: crowd });
+      return request("auth/register", { body: { ...person(), email: address, password }, from: crowd });
     };
     for (let i = 0; i < 4; i++) await json(await register(`massa-${i}`), 201);
     await json(await register("massa-0"), 409);
     await json(await register("massa-5"), 429);
     // Dados inválidos não chegam a contar.
-    assert.equal((await request("auth/register", { body: { email: "x", password }, from: crowd })).status, 400);
+    assert.equal((await request("auth/register", { body: { ...person(), email: "x", password }, from: crowd })).status, 400);
     await age("ip = $1", [crowd]);
     await json(await register("massa-6"), 201);
 
