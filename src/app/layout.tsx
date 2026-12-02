@@ -12,7 +12,11 @@ export const metadata: Metadata = {
   },
   description: "Seu bolso sob controle: controle financeiro pessoal.",
   applicationName: "Meu Bolso",
-  icons: { apple: "/icons/apple-touch-icon.png" },
+  // Declarar o ícone do iPhone aqui substitui o src/app/icon.svg automático; por isso os dois.
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    apple: "/icons/apple-touch-icon.png",
+  },
   // No iPhone, o app instalado abre sem a barra do Safari.
   appleWebApp: { capable: true, title: "Meu Bolso", statusBarStyle: "default" },
 };
