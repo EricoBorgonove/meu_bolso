@@ -24,6 +24,10 @@ A logo é o bolso verde com uma nota de dinheiro, redesenhada em SVG no componen
 - `graphite`: `#2A2828`;
 - o amarelo dourado `#F59E0B` é o `amber-500` do Tailwind. Ele só aparece em detalhes e fundos de alerta, porque como texto sobre o branco o contraste não é suficiente.
 
+## App no celular (PWA)
+
+O Meu Bolso pode ser instalado no celular e no computador como um app, sem loja. O manifesto (`src/app/manifest.ts`) define o nome, as cores e os ícones. O app abre em `/dashboard`, em tela cheia, com a barra do sistema em azul-marinho. Os ícones em `public/icons/` foram gerados a partir de `src/app/icon.svg`, com fundo branco; a versão `maskable` deixa margem para os recortes redondos do Android.
+
 ## Segurança
 
 O site envia cabeçalhos de segurança em todas as respostas. A Content Security Policy usa um nonce novo a cada página (`src/proxy.ts`): só rodam os scripts que o próprio Next.js renderizou, e o site não pode ser aberto dentro de outro site. Por isso todas as páginas são renderizadas por requisição. Os demais cabeçalhos ficam em `next.config.ts`: HSTS (o navegador passa a usar só HTTPS), `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` e uma `Permissions-Policy` que bloqueia câmera, microfone, localização e pagamentos.

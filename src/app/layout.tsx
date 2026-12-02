@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
@@ -9,7 +9,16 @@ export const metadata: Metadata = {
     default: "Meu Bolso",
     template: "%s · Meu Bolso",
   },
-  description: "Controle financeiro pessoal.",
+  description: "Seu bolso sob controle: controle financeiro pessoal.",
+  applicationName: "Meu Bolso",
+  icons: { apple: "/icons/apple-touch-icon.png" },
+  // No iPhone, o app instalado abre sem a barra do Safari.
+  appleWebApp: { capable: true, title: "Meu Bolso", statusBarStyle: "default" },
+};
+
+/** Cor da barra do navegador e do sistema no Android: o azul-marinho do menu. */
+export const viewport: Viewport = {
+  themeColor: "#0a1424",
 };
 
 /**
