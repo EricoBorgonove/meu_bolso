@@ -9,6 +9,7 @@ import { navItems } from "@/components/layout/nav-items";
 import { usePrivacy } from "@/components/privacy/privacy-provider";
 import { PrivacyToggle } from "@/components/privacy/privacy-toggle";
 import { Logo } from "@/components/brand/logo";
+import { InstallButton } from "@/components/pwa/install-button";
 import { cn } from "@/lib/utils";
 
 /**
@@ -110,6 +111,7 @@ export function AppShell({ user, children }: {
               </span>
             </span>
           </Link>
+          <InstallButton onDone={() => setOpen(false)} />
           <PrivacyToggle showLabel tone="dark" className="mb-1 w-full px-3 py-2.5" />
           <form action={logoutAction}>
             <button

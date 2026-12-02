@@ -26,7 +26,7 @@ A logo é o bolso verde com uma nota de dinheiro, redesenhada em SVG no componen
 
 ## App no celular (PWA)
 
-O Meu Bolso pode ser instalado no celular e no computador como um app, sem loja. O manifesto (`src/app/manifest.ts`) define o nome, as cores e os ícones. O app abre em `/dashboard`, em tela cheia, com a barra do sistema em azul-marinho. Os ícones em `public/icons/` foram gerados a partir de `src/app/icon.svg`, com fundo branco; a versão `maskable` deixa margem para os recortes redondos do Android.
+O Meu Bolso pode ser instalado no celular e no computador como um app, sem loja. O botão **Instalar app**, no rodapé do menu, aparece enquanto o app não está instalado. No Android e no Chrome ou Edge do computador, ele abre a janela de instalação do navegador. No iPhone, onde o Safari não tem essa janela, ele explica como usar **Compartilhar → Adicionar à Tela de Início**. O manifesto (`src/app/manifest.ts`) define o nome, as cores e os ícones. O app abre em `/dashboard`, em tela cheia, com a barra do sistema em azul-marinho. Os ícones em `public/icons/` foram gerados a partir de `src/app/icon.svg`, com fundo branco; a versão `maskable` deixa margem para os recortes redondos do Android.
 
 O service worker (`public/sw.js`) guarda só a página `public/offline.html`. Quando uma navegação falha por falta de rede, ele mostra "Sem conexão". Os dados financeiros nunca ficam em cache no aparelho: todas as telas são buscadas no servidor. O `sw.js` é servido sem cache, para cada deploy chegar a quem instalou o app. A CSP libera o service worker com `worker-src 'self'`, porque com `'strict-dynamic'` o `'self'` de `script-src` não vale para ele.
 
