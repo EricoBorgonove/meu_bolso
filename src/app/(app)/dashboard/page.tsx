@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, Scale, TrendingUp } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, ChevronRight, Scale, TrendingUp } from "lucide-react";
 import { BudgetProgress, budgetUsage } from "@/components/budgets/budget-progress";
 import { DashboardCharts } from "@/components/dashboard/dashboard-charts";
+import { Result } from "@/components/investments/result";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { EmptyState, ListRow } from "@/components/ui/list-row";
 import { Money } from "@/components/ui/money";
@@ -13,16 +14,20 @@ import { dueDateIn, formatDatePt, formatMonthLabelPt, formatMonthShortPt } from 
 import { cn } from "@/lib/utils";
 import {
   accountTypeLabels, type Account, type BudgetsData, type Category, type CreditCard, type DashboardData,
+  type InvestmentsSummary,
 } from "@/types/finance";
 
 export default async function DashboardPage() {
-  const [data, accounts, cards, categories, { budgets }] = await Promise.all([
+  const [data, accounts, cards, categories, { budgets }, investments] = await Promise.all([
     getPrivateData<DashboardData>("/v1/dashboard"),
     getPrivateData<Account[]>("/v1/accounts"),
     getPrivateData<CreditCard[]>("/v1/cards"),
     getPrivateData<Category[]>("/v1/categories"),
     getPrivateData<BudgetsData>("/v1/budgets"),
+    getPrivateData<InvestmentsSummary>("/v1/investments"),
   ]);
+  // Patrimônio: o saldo das contas mais o valor atual dos investimentos.
+  const netWorth = Number(data.balance) + Number(investments.totals.value);
   // Os orçamentos mais apertados primeiro; o painel mostra só os cinco primeiros.
   const tightBudgets = [...budgets].sort((a, b) => budgetUsage(b).ratio - budgetUsage(a).ratio).slice(0, 5);
   const overBudget = budgets.filter((budget) => budgetUsage(budget).level === "over");
@@ -75,6 +80,27 @@ export default async function DashboardPage() {
           icon={<TrendingUp className="h-5 w-5 text-brand-600" aria-hidden />}
         />
       </section>
+
+      {investments.accounts.length ? (
+        <Link
+          href="/investimentos"
+          className={cn(cardClass, "flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 transition hover:border-brand-200 sm:px-5 sm:py-4")}
+        >
+          <span className="flex items-center gap-2 text-sm font-medium text-slate-600">
+            <TrendingUp className="h-5 w-5 text-brand-600" aria-hidden /> Investimentos
+          </span>
+          <span className="text-lg font-semibold tabular-nums text-navy-950"><Money value={investments.totals.value} /></span>
+          <Result
+            result={investments.totals.result}
+            contributed={investments.totals.contributed}
+            className="text-sm font-semibold"
+          />
+          <span className="ml-auto flex items-center gap-1 text-sm text-slate-600">
+            Patrimônio <strong className="tabular-nums text-navy-950"><Money value={netWorth} /></strong>
+            <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden />
+          </span>
+        </Link>
+      ) : null}
 
       <section className={cardClass}>
         <div className="flex items-center justify-between gap-2 border-b border-brand-50 px-4 py-3">
