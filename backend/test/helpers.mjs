@@ -12,10 +12,13 @@ export function setup() {
   const db = new pg.Pool({ connectionString: database });
   const runId = randomUUID();
   const emails = [];
+  // Cada arquivo de teste usa um IP próprio, para os limites de tentativas não se somarem.
+  const ip = `test-${runId}`;
 
-  const request = (path, { method, body, cookie } = {}) => fetch(`${api}/v1/${path}`, {
+  const request = (path, { method, body, cookie, from = ip } = {}) => fetch(`${api}/v1/${path}`, {
     method: method ?? (body === undefined ? "GET" : "POST"),
     headers: {
+      "x-client-ip": from,
       ...(body === undefined ? {} : { "content-type": "application/json" }),
       ...(cookie ? { cookie } : {}),
     },
@@ -48,6 +51,7 @@ export function setup() {
     async cleanup() {
       try {
         if (emails.length) await db.query("DELETE FROM app_users WHERE email = ANY($1)", [emails]);
+        await db.query("DELETE FROM auth_attempts WHERE strpos(email, $1) > 0", [runId]);
       } finally {
         await db.end();
       }

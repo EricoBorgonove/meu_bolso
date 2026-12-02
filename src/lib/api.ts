@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
 import { redirect } from "next/navigation";
 
 export const sessionCookieName = "mb_session";
@@ -8,6 +8,16 @@ export class ApiUnavailable extends Error {
   constructor() {
     super("Serviço temporariamente indisponível.");
   }
+}
+
+/**
+ * IP do visitante, para a API limitar tentativas de login. O proxy reverso (Traefik ou nginx)
+ * define X-Real-IP ou acrescenta o IP ao fim de X-Forwarded-For; o último item é o que ele viu.
+ */
+async function clientIp() {
+  const incoming = await requestHeaders();
+  const ip = incoming.get("x-real-ip") ?? incoming.get("x-forwarded-for")?.split(",").at(-1);
+  return ip?.trim().slice(0, 64) || null;
 }
 
 export async function apiRequest(
@@ -21,6 +31,8 @@ export async function apiRequest(
   const headers = new Headers({ accept: "application/json" });
   if (token && /^[\w.-]+$/.test(token)) headers.set("cookie", `${sessionCookieName}=${token}`);
   if (body) headers.set("content-type", "application/json");
+  const ip = await clientIp();
+  if (ip) headers.set("x-client-ip", ip);
 
   try {
     const response = await fetch(new URL(path, url), {
