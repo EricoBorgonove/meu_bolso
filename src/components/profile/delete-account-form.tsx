@@ -5,7 +5,7 @@ import { FormError } from "@/components/ui/form-parts";
 import { fieldClass, labelClass } from "@/components/ui/styles";
 import { useFormAction } from "@/components/ui/use-form-action";
 
-export function DeleteAccountForm() {
+export function DeleteAccountForm({ hasPassword }: { hasPassword: boolean }) {
   const [state, onSubmit, pending] = useFormAction(deleteMyAccountAction);
 
   return (
@@ -16,17 +16,31 @@ export function DeleteAccountForm() {
       }}
       className="space-y-4"
     >
-      <div className="space-y-1">
-        <label htmlFor="delete-password" className={labelClass}>Senha atual</label>
-        <input
-          id="delete-password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          className={fieldClass}
-        />
-      </div>
+      {hasPassword ? (
+        <div className="space-y-1">
+          <label htmlFor="delete-password" className={labelClass}>Senha atual</label>
+          <input
+            id="delete-password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            className={fieldClass}
+          />
+        </div>
+      ) : (
+        <div className="space-y-1">
+          <label htmlFor="delete-confirm" className={labelClass}>Digite EXCLUIR para confirmar</label>
+          <input
+            id="delete-confirm"
+            name="confirm"
+            autoComplete="off"
+            required
+            pattern="[Ee][Xx][Cc][Ll][Uu][Ii][Rr]"
+            className={fieldClass}
+          />
+        </div>
+      )}
       <label className="flex items-start gap-2 text-sm text-slate-700">
         <input type="checkbox" name="understood" required className="mt-0.5 h-4 w-4 accent-rose-600" />
         Entendo que contas, cartões, lançamentos, recorrências e orçamentos serão apagados para sempre.

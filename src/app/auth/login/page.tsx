@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GoogleButton, GoogleNotice } from "@/components/auth/google-button";
 import { LoginForm } from "@/components/auth/login-form";
+import { googleEnabled } from "@/lib/google";
 
 export const metadata: Metadata = {
   title: "Entrar",
 };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ conta?: string }> }) {
-  const { conta } = await searchParams;
+export default async function LoginPage({ searchParams }: {
+  searchParams: Promise<{ conta?: string; google?: string }>;
+}) {
+  const [{ conta, google }, withGoogle] = await Promise.all([searchParams, googleEnabled()]);
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-emerald-50 via-white to-slate-50 px-4 py-12">
       <div className="mb-8 text-center">
@@ -25,6 +29,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             Sua conta e todos os dados foram excluídos.
           </p>
         ) : null}
+        <GoogleNotice code={google} />
+        {withGoogle ? <GoogleButton /> : null}
         <LoginForm />
       </div>
     </div>

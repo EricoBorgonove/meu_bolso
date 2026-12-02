@@ -8,23 +8,25 @@ import { fieldClass, labelClass, primaryButtonClass } from "@/components/ui/styl
 import { useFormAction } from "@/components/ui/use-form-action";
 
 /** Troca de senha. Depois de trocar, os campos são limpos e os outros aparelhos saem da conta. */
-export function PasswordForm() {
+export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
   const [version, setVersion] = useState(0);
   const [state, onSubmit, pending] = useFormAction(changePasswordAction, () => setVersion((value) => value + 1));
 
   return (
     <form key={version} onSubmit={onSubmit} className="space-y-4">
-      <div className="space-y-1">
-        <label htmlFor="current-password" className={labelClass}>Senha atual</label>
-        <input
-          id="current-password"
-          name="currentPassword"
-          type="password"
-          autoComplete="current-password"
-          required
-          className={fieldClass}
-        />
-      </div>
+      {hasPassword ? (
+        <div className="space-y-1">
+          <label htmlFor="current-password" className={labelClass}>Senha atual</label>
+          <input
+            id="current-password"
+            name="currentPassword"
+            type="password"
+            autoComplete="current-password"
+            required
+            className={fieldClass}
+          />
+        </div>
+      ) : null}
       <NewPasswordField id="new-password" name="newPassword" label="Nova senha" className={fieldClass} />
       <div className="space-y-1">
         <label htmlFor="confirm-password" className={labelClass}>Confirmar nova senha</label>
@@ -41,11 +43,11 @@ export function PasswordForm() {
       <FormError state={state} />
       {state && "ok" in state ? (
         <p className="text-sm text-emerald-700" role="status">
-          Senha alterada. Os outros aparelhos foram desconectados.
+          {hasPassword ? "Senha alterada." : "Senha definida."} Os outros aparelhos foram desconectados.
         </p>
       ) : null}
       <button type="submit" disabled={pending} className={primaryButtonClass}>
-        {pending ? "Alterando…" : "Alterar senha"}
+        {pending ? "Salvando…" : hasPassword ? "Alterar senha" : "Definir senha"}
       </button>
     </form>
   );

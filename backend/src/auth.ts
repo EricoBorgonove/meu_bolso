@@ -19,13 +19,13 @@ const cookieOptions: CookieOptions = {
 const issuer = "meu-bolso-api";
 const audience = "meu-bolso-web";
 
-interface User {
+export interface User {
   id: string;
   email: string;
 }
 
 /** Hoje no fuso do app, para calcular a idade. */
-function today() {
+export function today() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: process.env.APP_TIME_ZONE ?? "America/Manaus" })
     .format(new Date());
 }
@@ -34,7 +34,7 @@ function today() {
  * IP de quem usa o site. A API só é acessível pelo frontend, na rede interna, e o frontend repassa
  * o IP do visitante em x-client-ip; sem ele, vale o endereço da conexão.
  */
-function clientIp(request: Request) {
+export function clientIp(request: Request) {
   const forwarded = request.get("x-client-ip")?.trim().slice(0, 64);
   return forwarded || request.socket.remoteAddress?.replace(/^::ffff:/, "").slice(0, 64) || "desconhecido";
 }
@@ -49,6 +49,8 @@ export interface Session {
   email: string;
   sessionId: string;
 }
+
+export type Auth = ReturnType<typeof createAuth>;
 
 export function createAuth(pool: Pool, secret: string) {
   if (Buffer.byteLength(secret) < 32) {
@@ -124,19 +126,28 @@ export function createAuth(pool: Pool, secret: string) {
    * Confere a senha de quem já está logado, antes de uma ação sensível. Erros contam no mesmo
    * limite do login, para a tela não servir de atalho a quem pegou uma sessão aberta.
    */
-  async function confirmPassword(session: Session, password: unknown, ip: string) {
+  async function confirmPassword(session: { userId: string; email: string }, password: unknown, ip: string) {
     const wait = await throttle.wait("login", session.email, ip);
     if (wait) throw new HttpError(429, waitMessage(wait));
     if (typeof password !== "string" || !password || Buffer.byteLength(password) > maxPasswordBytes) {
       invalid("Informe a sua senha atual.");
     }
-    const { rows: [user] } = await pool.query<{ password_hash: string }>(
+    const { rows: [user] } = await pool.query<{ password_hash: string | null }>(
       "SELECT password_hash FROM app_users WHERE id = $1",
       [session.userId],
     );
-    const valid = Boolean(user) && await compare(password, user.password_hash);
+    const valid = Boolean(user?.password_hash) && await compare(password, user.password_hash as string);
     await throttle.record("login", session.email, ip, valid);
-    if (!valid) invalid("A senha atual está incorreta.");
+    if (!valid) invalid("A senha está incorreta.");
+  }
+
+  /** Se a conta tem senha. Contas criadas pelo Google começam sem senha. */
+  async function hasPassword(userId: string) {
+    const { rows: [user] } = await pool.query<{ has: boolean }>(
+      "SELECT password_hash IS NOT NULL AS has FROM app_users WHERE id = $1",
+      [userId],
+    );
+    return Boolean(user?.has);
   }
 
   function credentials(request: Request) {
@@ -218,10 +229,15 @@ export function createAuth(pool: Pool, secret: string) {
       response.status(204).end();
     },
 
-    /** Troca a senha e encerra as sessões dos outros aparelhos. */
+    /**
+     * Troca a senha e encerra as sessões dos outros aparelhos. Numa conta criada pelo Google, sem
+     * senha, define a primeira senha sem pedir a atual.
+     */
     async changePassword(session: Session, request: Request) {
       const body = parseBody(request.body);
-      await confirmPassword(session, body.currentPassword, clientIp(request));
+      if (await hasPassword(session.userId)) {
+        await confirmPassword(session, body.currentPassword, clientIp(request));
+      }
       const password = typeof body.newPassword === "string" ? body.newPassword : "";
       const problem = passwordProblem(password, session.email);
       if (problem) invalid(problem);
@@ -243,7 +259,12 @@ export function createAuth(pool: Pool, secret: string) {
         response.status(401).json({ error: "Sessão inválida." });
         return;
       }
-      await confirmPassword(session, parseBody(request.body).password, clientIp(request));
+      const body = parseBody(request.body);
+      if (await hasPassword(session.userId)) {
+        await confirmPassword(session, body.password, clientIp(request));
+      } else if (typeof body.confirm !== "string" || body.confirm.trim().toUpperCase() !== "EXCLUIR") {
+        invalid("Digite EXCLUIR para confirmar.");
+      }
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
@@ -267,7 +288,8 @@ export function createAuth(pool: Pool, secret: string) {
     async me(userId: string) {
       const { rows: [user] } = await pool.query(`
         SELECT id AS "userId", email, name, cpf, to_char(birth_date, 'YYYY-MM-DD') AS "birthDate",
-               phone, city, state, terms_accepted_at AS "termsAcceptedAt", created_at AS "createdAt"
+               phone, city, state, terms_accepted_at AS "termsAcceptedAt", created_at AS "createdAt",
+               password_hash IS NOT NULL AS "hasPassword", google_sub IS NOT NULL AS "googleLinked"
         FROM app_users WHERE id = $1
       `, [userId]);
       if (!user) notFound("Conta não encontrada.");
@@ -284,6 +306,9 @@ export function createAuth(pool: Pool, secret: string) {
     },
 
     getSession,
+
+    /** Partes usadas pelo login com Google (google.ts). */
+    internals: { key, throttle, blocked, setSession, confirmPassword, clientIp },
 
     /** Sessões abertas, a atual primeiro. */
     async listSessions({ userId, sessionId }: Session) {

@@ -28,7 +28,7 @@ export async function changePasswordAction(_prev: FormState, formData: FormData)
     return { error: "As senhas novas não coincidem." };
   }
   return mutate("/v1/auth/password", "POST", {
-    currentPassword: field(formData, "currentPassword"),
+    currentPassword: formData.has("currentPassword") ? field(formData, "currentPassword") : null,
     newPassword: field(formData, "newPassword"),
   });
 }
@@ -38,8 +38,14 @@ export async function deleteMyAccountAction(_prev: FormState, formData: FormData
   if (formData.get("understood") !== "on") {
     return { error: "Marque a confirmação para excluir a conta." };
   }
-  const result = await mutate("/v1/auth/me", "DELETE", { password: field(formData, "password") });
+  const result = await mutate("/v1/auth/me", "DELETE", formData.has("password")
+    ? { password: field(formData, "password") }
+    : { confirm: field(formData, "confirm") });
   if (!result || "error" in result) return result;
   (await cookies()).delete(sessionCookieName);
   redirect("/auth/login?conta=excluida");
+}
+
+export async function unlinkGoogleAction() {
+  return mutate("/v1/auth/google", "DELETE");
 }

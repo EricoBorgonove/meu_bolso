@@ -43,10 +43,14 @@ services:
       PGPASSWORD: ${DB_APP_PASSWORD:?Defina DB_APP_PASSWORD}
       SESSION_SECRET: ${SESSION_SECRET:?Defina SESSION_SECRET}
       APP_TIME_ZONE: ${APP_TIME_ZONE:-America/Manaus}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
-    networks: [services, data]
+    # egress: saída para a internet, usada só para validar o login com Google.
+    networks: [services, data, egress]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 10s
@@ -72,6 +76,7 @@ services:
 
 networks:
   ingress:
+  egress:
   services:
     internal: true
   data:

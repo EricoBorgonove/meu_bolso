@@ -30,6 +30,10 @@ export default function PrivacidadePage() {
             você mora, e-mail e senha. A senha é guardada apenas como hash (bcrypt) e não pode ser lida por ninguém.
           </p>
           <p>
+            <strong>Se você entrar com o Google:</strong> recebemos do Google o seu nome, o seu e-mail e um
+            identificador da conta Google. Não recebemos a sua senha do Google nem acesso a outros dados dela.
+          </p>
+          <p>
             <strong>No uso:</strong> as contas, cartões, categorias, lançamentos, recorrências e orçamentos que você
             registra.
           </p>
@@ -51,7 +55,8 @@ export default function PrivacidadePage() {
 
         <Section title="Com quem compartilhamos">
           <p>
-            Com ninguém. Os dados não são vendidos nem enviados a terceiros, e o site não tem anúncios nem
+            Com ninguém. Os dados não são vendidos nem enviados a terceiros (no login com Google, o Google só fica
+            sabendo que você entrou neste site), e o site não tem anúncios nem
             rastreadores. Cada usuário vê apenas os próprios dados.
           </p>
         </Section>

@@ -1,6 +1,7 @@
 import express, { type ErrorRequestHandler, type Request, type Response } from "express";
 import { createAccounts, parseAccountPatch, parseNewAccount } from "./accounts.js";
-import { createAuth } from "./auth.js";
+import { createAuth, today } from "./auth.js";
+import { createGoogleAuth, googleConfig } from "./google.js";
 import { parseProfilePatch } from "./people.js";
 import { createBudgets, parseBudgetPatch, parseNewBudget } from "./budgets.js";
 import { createCards, parseCardPatch, parseNewCard, parseNewPayment } from "./cards.js";
@@ -22,6 +23,7 @@ new Intl.DateTimeFormat("pt-BR", { timeZone });
 const pool = createPool();
 pool.on("error", (error) => console.error("Conexão ociosa do PostgreSQL:", error.name));
 const auth = createAuth(pool, process.env.SESSION_SECRET ?? "");
+const google = createGoogleAuth(pool, auth, today, googleConfig());
 const finance = createFinanceQueries(pool, timeZone);
 const accounts = createAccounts(pool);
 const categories = createCategories(pool);
@@ -45,6 +47,15 @@ app.get("/health", async (_request, response) => {
 app.post("/v1/auth/register", auth.register);
 app.post("/v1/auth/login", auth.login);
 app.post("/v1/auth/logout", auth.logout);
+app.get("/v1/auth/google", (_request, response) => {
+  response.json(google.status());
+});
+app.post("/v1/auth/google/start", (_request, response) => {
+  response.json(google.start());
+});
+app.post("/v1/auth/google/callback", google.callback);
+app.post("/v1/auth/google/register", google.register);
+app.post("/v1/auth/google/link", google.link);
 
 type Session = NonNullable<Awaited<ReturnType<typeof auth.getSession>>>;
 
@@ -82,6 +93,7 @@ const paymentId = (request: Request) => routeId(request, "Pagamento não encontr
 
 app.get("/v1/auth/session", authenticated(({ userId, email }) => ({ userId, email })));
 app.delete("/v1/auth/me", auth.deleteAccount);
+app.delete("/v1/auth/google", authenticated((session) => google.unlink(session), 204));
 app.post("/v1/auth/password", authenticated((session, request) => auth.changePassword(session, request), 204));
 app.get("/v1/auth/sessions", authenticated((session) => auth.listSessions(session)));
 app.delete("/v1/auth/sessions", authenticated((session, request) => (

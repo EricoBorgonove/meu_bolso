@@ -179,6 +179,9 @@ export interface UserProfile {
   state: string;
   termsAcceptedAt: string;
   createdAt: string;
+  /** Contas criadas pelo Google começam sem senha. */
+  hasPassword: boolean;
+  googleLinked: boolean;
 }
 
 /** Sessão aberta em algum aparelho. */
