@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, Menu, X } from "lucide-react";
+import { LogOut, Menu, UserRound, X } from "lucide-react";
 import { logoutAction } from "@/actions/auth";
 import { navItems } from "@/components/layout/nav-items";
 import { usePrivacy } from "@/components/privacy/privacy-provider";
@@ -16,7 +16,11 @@ import { cn } from "@/lib/utils";
  *   sobreposta, fora do fluxo da página; fechada, fica invisível e fora da navegação por teclado.
  * - Desktop (≥ lg): menu lateral fixo ao lado do conteúdo.
  */
-export function AppShell({ userEmail, children }: { userEmail: string; children: ReactNode }) {
+export function AppShell({ user, children }: {
+  user: { email: string; name: string | null };
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
   const { hidden } = usePrivacy();
   const [open, setOpen] = useState(false);
 
@@ -84,9 +88,21 @@ export function AppShell({ userEmail, children }: { userEmail: string; children:
         </div>
         <SidebarNav onNavigate={() => setOpen(false)} />
         <div className="border-t border-emerald-50 p-3">
-          <p className="mb-2 truncate px-1 text-xs text-slate-500" title={userEmail}>
-            {userEmail}
-          </p>
+          <Link
+            href="/perfil"
+            onClick={() => setOpen(false)}
+            aria-current={pathname === "/perfil" ? "page" : undefined}
+            className={cn(
+              "mb-1 flex items-center gap-3 rounded-xl px-3 py-2 transition-colors",
+              pathname === "/perfil" ? "bg-emerald-50 text-emerald-900" : "text-slate-600 hover:bg-emerald-50",
+            )}
+          >
+            <UserRound className="h-5 w-5 shrink-0" aria-hidden />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium">{user.name ?? "Meu perfil"}</span>
+              <span className="block truncate text-xs text-slate-500" title={user.email}>{user.email}</span>
+            </span>
+          </Link>
           <PrivacyToggle showLabel className="mb-1 w-full px-3 py-2.5" />
           <form action={logoutAction}>
             <button

@@ -8,9 +8,11 @@ export type AuthFormState = { error: string } | null;
 async function authenticate(path: string, formData: FormData): Promise<AuthFormState> {
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
+  const body: Record<string, string> = { email, password };
+  if (formData.has("name")) body.name = String(formData.get("name"));
 
   try {
-    const response = await apiRequest(path, { email, password });
+    const response = await apiRequest(path, body);
     if (!response.ok) {
       const { error } = await response.json() as { error?: string };
       return { error: error ?? "Não foi possível autenticar." };

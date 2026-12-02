@@ -165,3 +165,11 @@ export interface BudgetsData {
   /** Quantos orçamentos o mês anterior tem, para oferecer a cópia. */
   previousMonthCount: number;
 }
+
+export interface UserProfile {
+  userId: string;
+  email: string;
+  /** Contas criadas antes do campo nome podem não ter nome. */
+  name: string | null;
+  createdAt: string;
+}

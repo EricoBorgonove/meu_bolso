@@ -20,7 +20,7 @@ test("autenticação e dados financeiros são isolados por conta", async () => {
       [`${weakEmail.split("@")[0]}-x`, /e-mail/],
       ["ç".repeat(37), /72 bytes/],
     ]) {
-      const response = await request("auth/register", { body: { email: weakEmail, password: weak } });
+      const response = await request("auth/register", { body: { email: weakEmail, name: "Fraca", password: weak } });
       assert.equal(response.status, 400, weak);
       assert.match((await response.json()).error, message, weak);
     }

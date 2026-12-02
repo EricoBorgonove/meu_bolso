@@ -18,6 +18,19 @@ export function RegisterForm() {
       className="space-y-4 rounded-2xl border border-emerald-100/80 bg-white/95 p-6 shadow-sm backdrop-blur"
     >
       <div className="space-y-1">
+        <label htmlFor="register-name" className="text-sm font-medium text-slate-700">
+          Nome
+        </label>
+        <input
+          id="register-name"
+          name="name"
+          autoComplete="name"
+          required
+          maxLength={80}
+          className="w-full rounded-xl border border-emerald-100 bg-white px-3 py-2.5 text-sm outline-none ring-emerald-500/30 focus:ring-2"
+        />
+      </div>
+      <div className="space-y-1">
         <label htmlFor="register-email" className="text-sm font-medium text-slate-700">
           E-mail
         </label>

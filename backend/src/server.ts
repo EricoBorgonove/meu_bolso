@@ -1,6 +1,6 @@
 import express, { type ErrorRequestHandler, type Request, type Response } from "express";
 import { createAccounts, parseAccountPatch, parseNewAccount } from "./accounts.js";
-import { createAuth } from "./auth.js";
+import { createAuth, parseProfilePatch } from "./auth.js";
 import { createBudgets, parseBudgetPatch, parseNewBudget } from "./budgets.js";
 import { createCards, parseCardPatch, parseNewCard, parseNewPayment } from "./cards.js";
 import { createCategories, parseCategoryPatch, parseNewCategory } from "./categories.js";
@@ -58,7 +58,7 @@ function authenticated(load: (session: Session, request: Request) => unknown, st
       response.status(401).json({ error: "Sessão inválida." });
       return;
     }
-    if (request.method === "GET" && request.path !== "/v1/auth/session") {
+    if (request.method === "GET" && !request.path.startsWith("/v1/auth/")) {
       await recurrences.materialize(session.userId);
     }
     const result = await load(session, request);
@@ -80,6 +80,10 @@ const recurrenceId = (request: Request) => routeId(request, "Recorrência não e
 const paymentId = (request: Request) => routeId(request, "Pagamento não encontrado.", "paymentId");
 
 app.get("/v1/auth/session", authenticated((session) => session));
+app.get("/v1/auth/me", authenticated(({ userId }) => auth.me(userId)));
+app.patch("/v1/auth/me", authenticated(({ userId }, request) => (
+  auth.updateProfile(userId, parseProfilePatch(parseBody(request.body)))
+)));
 app.get("/v1/dashboard", authenticated(({ userId }) => finance.dashboard(userId)));
 
 app.get("/v1/budgets", authenticated(({ userId }, request) => budgets.month(userId, parseMonth(request.query.month))));

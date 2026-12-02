@@ -2,8 +2,10 @@ import { compare, hash } from "bcryptjs";
 import type { CookieOptions, Request, Response } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import type { Pool } from "pg";
+import { notFound } from "./http.js";
 import { maxPasswordBytes, passwordProblem } from "./passwords.js";
 import { type AttemptKind, createThrottle, waitMessage } from "./throttle.js";
+import { type Fields, parseRequiredText } from "./validation.js";
 
 const cookieName = "mb_session";
 const sessionSeconds = 7 * 24 * 60 * 60;
@@ -19,6 +21,15 @@ const audience = "meu-bolso-web";
 interface User {
   id: string;
   email: string;
+}
+
+/** Nome de quem usa o app, com espaços repetidos reduzidos a um. */
+export function parseName(value: unknown) {
+  return parseRequiredText(value, "Seu nome", 80).replace(/\s+/g, " ");
+}
+
+export function parseProfilePatch(body: Fields) {
+  return { name: parseName(body.name) };
 }
 
 /**
@@ -73,6 +84,7 @@ export function createAuth(pool: Pool, secret: string) {
         response.status(400).json({ error: "Informe um e-mail válido." });
         return;
       }
+      const name = parseName(request.body?.name);
       const problem = passwordProblem(password, email);
       if (problem) {
         response.status(400).json({ error: problem });
@@ -81,9 +93,9 @@ export function createAuth(pool: Pool, secret: string) {
       const ip = clientIp(request);
       if (await blocked("register", email, ip, response)) return;
       const { rows: [user] } = await pool.query<User>(`
-        INSERT INTO app_users (email, password_hash)
-        VALUES ($1, $2) ON CONFLICT (email) DO NOTHING RETURNING id, email
-      `, [email, await hash(password, 12)]);
+        INSERT INTO app_users (email, name, password_hash)
+        VALUES ($1, $2, $3) ON CONFLICT (email) DO NOTHING RETURNING id, email
+      `, [email, name, await hash(password, 12)]);
       await throttle.record("register", email, ip, Boolean(user));
       if (!user) {
         response.status(409).json({ error: "Este e-mail já está cadastrado." });
@@ -116,6 +128,20 @@ export function createAuth(pool: Pool, secret: string) {
     logout(_request: Request, response: Response) {
       response.cookie(cookieName, "", { ...cookieOptions, maxAge: 0 });
       response.status(204).end();
+    },
+
+    /** Dados da conta para a tela de perfil. */
+    async me(userId: string) {
+      const { rows: [user] } = await pool.query(`
+        SELECT id AS "userId", email, name, created_at AS "createdAt" FROM app_users WHERE id = $1
+      `, [userId]);
+      if (!user) notFound("Conta não encontrada.");
+      return user;
+    },
+
+    async updateProfile(userId: string, patch: { name: string }) {
+      await pool.query("UPDATE app_users SET name = $2 WHERE id = $1", [userId, patch.name]);
+      return this.me(userId);
     },
 
     async getSession(request: Request) {

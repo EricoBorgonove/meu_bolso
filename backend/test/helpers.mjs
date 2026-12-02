@@ -37,7 +37,7 @@ export function setup() {
 
     async register(prefix) {
       const email = `${prefix}-${runId}@example.com`;
-      const response = await request("auth/register", { body: { email, password } });
+      const response = await request("auth/register", { body: { email, name: `Pessoa ${prefix}`, password } });
       assert.equal(response.status, 201);
       emails.push(email);
       const { userId } = await response.json();

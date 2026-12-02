@@ -44,7 +44,7 @@ test("limite de tentativas: bloqueia senha errada repetida e cadastros em massa"
     const register = (prefix) => {
       const address = t.email(prefix);
       t.track(address);
-      return request("auth/register", { body: { email: address, password }, from: crowd });
+      return request("auth/register", { body: { email: address, name: "Massa", password }, from: crowd });
     };
     for (let i = 0; i < 4; i++) await json(await register(`massa-${i}`), 201);
     await json(await register("massa-0"), 409);
