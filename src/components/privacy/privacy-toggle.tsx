@@ -4,7 +4,12 @@ import { Eye, EyeOff } from "lucide-react";
 import { usePrivacy } from "@/components/privacy/privacy-provider";
 import { cn } from "@/lib/utils";
 
-export function PrivacyToggle({ className, showLabel = false }: { className?: string; showLabel?: boolean }) {
+/** Botão de ocultar valores. tone="dark" é para o azul-marinho do menu e do cabeçalho. */
+export function PrivacyToggle({ className, showLabel = false, tone = "light" }: {
+  className?: string;
+  showLabel?: boolean;
+  tone?: "light" | "dark";
+}) {
   const { hidden, toggle } = usePrivacy();
   const Icon = hidden ? EyeOff : Eye;
   const label = hidden ? "Mostrar valores" : "Ocultar valores";
@@ -17,7 +22,10 @@ export function PrivacyToggle({ className, showLabel = false }: { className?: st
       aria-label={showLabel ? undefined : label}
       title={label}
       className={cn(
-        "flex items-center gap-3 rounded-xl text-sm font-medium text-slate-600 transition-colors hover:bg-brand-50 hover:text-brand-900",
+        "flex items-center gap-3 rounded-xl text-sm font-medium transition-colors",
+        tone === "dark"
+          ? "text-navy-200 hover:bg-navy-800 hover:text-white"
+          : "text-slate-600 hover:bg-brand-50 hover:text-brand-900",
         className,
       )}
     >
