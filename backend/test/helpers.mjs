@@ -15,10 +15,11 @@ export function setup() {
   // Cada arquivo de teste usa um IP próprio, para os limites de tentativas não se somarem.
   const ip = `test-${runId}`;
 
-  const request = (path, { method, body, cookie, from = ip } = {}) => fetch(`${api}/v1/${path}`, {
+  const request = (path, { method, body, cookie, from = ip, agent } = {}) => fetch(`${api}/v1/${path}`, {
     method: method ?? (body === undefined ? "GET" : "POST"),
     headers: {
       "x-client-ip": from,
+      ...(agent ? { "x-client-user-agent": agent } : {}),
       ...(body === undefined ? {} : { "content-type": "application/json" }),
       ...(cookie ? { cookie } : {}),
     },

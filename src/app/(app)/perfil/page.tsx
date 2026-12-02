@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui/page-header";
 import { ProfileForm } from "@/components/profile/profile-form";
+import { SessionList } from "@/components/profile/session-list";
 import { cardClass } from "@/components/ui/styles";
 import { getPrivateData } from "@/lib/api";
-import type { UserProfile } from "@/types/finance";
+import type { SessionInfo, UserProfile } from "@/types/finance";
 
 export const metadata: Metadata = { title: "Meu perfil" };
 
 export default async function PerfilPage() {
-  const user = await getPrivateData<UserProfile>("/v1/auth/me");
+  const [user, sessions] = await Promise.all([
+    getPrivateData<UserProfile>("/v1/auth/me"),
+    getPrivateData<SessionInfo[]>("/v1/auth/sessions"),
+  ]);
   const since = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" }).format(new Date(user.createdAt));
 
   return (
@@ -21,6 +25,14 @@ export default async function PerfilPage() {
           {user.name ? `Conta criada em ${since}.` : "Sua conta ainda não tem nome. Preencha abaixo."}
         </p>
         <ProfileForm user={user} />
+      </section>
+
+      <section className={`${cardClass} p-5 sm:p-6`} aria-labelledby="perfil-sessoes">
+        <h2 id="perfil-sessoes" className="text-lg font-semibold text-emerald-950">Aparelhos conectados</h2>
+        <p className="mb-4 mt-1 text-sm text-slate-600">
+          Onde sua conta está aberta. Se não reconhecer um aparelho, encerre a sessão e troque a senha.
+        </p>
+        <SessionList sessions={sessions} />
       </section>
     </div>
   );

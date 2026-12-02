@@ -173,3 +173,15 @@ export interface UserProfile {
   name: string | null;
   createdAt: string;
 }
+
+/** Sessão aberta em algum aparelho. */
+export interface SessionInfo {
+  id: string;
+  current: boolean;
+  userAgent: string | null;
+  ip: string | null;
+  createdAt: string;
+  lastSeenAt: string;
+  /** Minutos desde o último acesso, calculados pela API. */
+  idleMinutes: number;
+}

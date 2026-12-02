@@ -17,7 +17,7 @@ export class ApiUnavailable extends Error {
 async function clientIp() {
   const incoming = await requestHeaders();
   const ip = incoming.get("x-real-ip") ?? incoming.get("x-forwarded-for")?.split(",").at(-1);
-  return ip?.trim().slice(0, 64) || null;
+  return ip?.trim().replace(/^::ffff:/, "").slice(0, 64) || null;
 }
 
 export async function apiRequest(
@@ -33,6 +33,8 @@ export async function apiRequest(
   if (body) headers.set("content-type", "application/json");
   const ip = await clientIp();
   if (ip) headers.set("x-client-ip", ip);
+  const agent = (await requestHeaders()).get("user-agent");
+  if (agent) headers.set("x-client-user-agent", agent.slice(0, 300));
 
   try {
     const response = await fetch(new URL(path, url), {

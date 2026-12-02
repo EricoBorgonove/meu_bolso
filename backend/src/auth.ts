@@ -5,7 +5,7 @@ import type { Pool } from "pg";
 import { notFound } from "./http.js";
 import { maxPasswordBytes, passwordProblem } from "./passwords.js";
 import { type AttemptKind, createThrottle, waitMessage } from "./throttle.js";
-import { type Fields, parseRequiredText } from "./validation.js";
+import { type Fields, isId, parseRequiredText } from "./validation.js";
 
 const cookieName = "mb_session";
 const sessionSeconds = 7 * 24 * 60 * 60;
@@ -38,7 +38,18 @@ export function parseProfilePatch(body: Fields) {
  */
 function clientIp(request: Request) {
   const forwarded = request.get("x-client-ip")?.trim().slice(0, 64);
-  return forwarded || request.socket.remoteAddress || "desconhecido";
+  return forwarded || request.socket.remoteAddress?.replace(/^::ffff:/, "").slice(0, 64) || "desconhecido";
+}
+
+/** Navegador de quem usa o site, repassado pelo frontend, para identificar a sessão na lista. */
+function clientAgent(request: Request) {
+  return request.get("x-client-user-agent")?.trim().slice(0, 300) || null;
+}
+
+export interface Session {
+  userId: string;
+  email: string;
+  sessionId: string;
 }
 
 export function createAuth(pool: Pool, secret: string) {
@@ -58,8 +69,14 @@ export function createAuth(pool: Pool, secret: string) {
     return true;
   }
 
-  async function setSession(response: Response, user: User, status: number) {
-    const token = await new SignJWT({ email: user.email })
+  /** Abre uma sessão no banco e grava o cookie com o id dela. */
+  async function setSession(request: Request, response: Response, user: User, status: number) {
+    const { rows: [session] } = await pool.query<{ id: string }>(`
+      INSERT INTO sessions (user_id, user_agent, ip, expires_at)
+      VALUES ($1, $2, $3, now() + make_interval(secs => $4)) RETURNING id
+    `, [user.id, clientAgent(request), clientIp(request), sessionSeconds]);
+    await pool.query("DELETE FROM sessions WHERE user_id = $1 AND expires_at <= now()", [user.id]);
+    const token = await new SignJWT({ sid: session.id })
       .setProtectedHeader({ alg: "HS256" })
       .setSubject(user.id)
       .setIssuer(issuer)
@@ -69,6 +86,40 @@ export function createAuth(pool: Pool, secret: string) {
       .sign(key);
     response.cookie(cookieName, token, { ...cookieOptions, maxAge: sessionSeconds * 1000 });
     response.status(status).json({ userId: user.id, email: user.email });
+  }
+
+  /**
+   * Confere a assinatura do cookie e se a sessão ainda existe no banco. Atualiza o último acesso
+   * no máximo a cada 5 minutos, para não gravar a cada requisição.
+   */
+  async function getSession(request: Request): Promise<Session | null> {
+    const token = request.headers.cookie?.match(/(?:^|;\s*)mb_session=([\w.-]+)(?:;|$)/)?.[1];
+    if (!token) return null;
+    let userId: string;
+    let sessionId: string;
+    try {
+      const { payload } = await jwtVerify(token, key, {
+        algorithms: ["HS256"],
+        issuer,
+        audience,
+        requiredClaims: ["exp", "sub", "sid"],
+      });
+      if (!isId(payload.sub) || !isId(payload.sid)) return null;
+      [userId, sessionId] = [payload.sub, payload.sid];
+    } catch {
+      return null;
+    }
+    const { rows: [row] } = await pool.query<{ email: string }>(`
+      WITH current AS (
+        SELECT id, last_seen_at FROM sessions
+        WHERE id = $1 AND user_id = $2 AND expires_at > now()
+      ), touched AS (
+        UPDATE sessions SET last_seen_at = now()
+        WHERE id = (SELECT id FROM current WHERE last_seen_at < now() - interval '5 minutes')
+      )
+      SELECT u.email FROM current JOIN app_users u ON u.id = $2
+    `, [sessionId, userId]);
+    return row ? { userId, email: row.email, sessionId } : null;
   }
 
   function credentials(request: Request) {
@@ -101,7 +152,7 @@ export function createAuth(pool: Pool, secret: string) {
         response.status(409).json({ error: "Este e-mail já está cadastrado." });
         return;
       }
-      await setSession(response, user, 201);
+      await setSession(request, response, user, 201);
     },
 
     async login(request: Request, response: Response) {
@@ -122,10 +173,12 @@ export function createAuth(pool: Pool, secret: string) {
         response.status(401).json({ error: "E-mail ou senha inválidos." });
         return;
       }
-      await setSession(response, user, 200);
+      await setSession(request, response, user, 200);
     },
 
-    logout(_request: Request, response: Response) {
+    async logout(request: Request, response: Response) {
+      const session = await getSession(request);
+      if (session) await pool.query("DELETE FROM sessions WHERE id = $1", [session.sessionId]);
       response.cookie(cookieName, "", { ...cookieOptions, maxAge: 0 });
       response.status(204).end();
     },
@@ -144,23 +197,28 @@ export function createAuth(pool: Pool, secret: string) {
       return this.me(userId);
     },
 
-    async getSession(request: Request) {
-      const token = request.headers.cookie?.match(/(?:^|;\s*)mb_session=([\w.-]+)(?:;|$)/)?.[1];
-      if (!token) return null;
-      try {
-        const { payload } = await jwtVerify(token, key, {
-          algorithms: ["HS256"],
-          issuer,
-          audience,
-          requiredClaims: ["exp", "sub", "email"],
-        });
-        if (typeof payload.email === "string" && payload.sub) {
-          return { userId: payload.sub, email: payload.email };
-        }
-      } catch {
-        return null;
-      }
-      return null;
+    getSession,
+
+    /** Sessões abertas, a atual primeiro. */
+    async listSessions({ userId, sessionId }: Session) {
+      const { rows } = await pool.query(`
+        SELECT id, id = $2 AS current, user_agent AS "userAgent", ip,
+               created_at AS "createdAt", last_seen_at AS "lastSeenAt",
+               floor(extract(epoch FROM now() - last_seen_at) / 60)::int AS "idleMinutes"
+        FROM sessions WHERE user_id = $1 AND expires_at > now()
+        ORDER BY id = $2 DESC, last_seen_at DESC
+      `, [userId, sessionId]);
+      return rows;
+    },
+
+    async revokeSession(userId: string, id: string) {
+      const { rowCount } = await pool.query("DELETE FROM sessions WHERE user_id = $1 AND id = $2", [userId, id]);
+      if (!rowCount) notFound("Sessão não encontrada.");
+    },
+
+    /** Encerra todas as sessões menos a atual. */
+    async revokeOtherSessions({ userId, sessionId }: Session) {
+      await pool.query("DELETE FROM sessions WHERE user_id = $1 AND id <> $2", [userId, sessionId]);
     },
   };
 }

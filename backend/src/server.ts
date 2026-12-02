@@ -79,7 +79,16 @@ const budgetId = (request: Request) => routeId(request, "Orçamento não encontr
 const recurrenceId = (request: Request) => routeId(request, "Recorrência não encontrada.");
 const paymentId = (request: Request) => routeId(request, "Pagamento não encontrado.", "paymentId");
 
-app.get("/v1/auth/session", authenticated((session) => session));
+app.get("/v1/auth/session", authenticated(({ userId, email }) => ({ userId, email })));
+app.get("/v1/auth/sessions", authenticated((session) => auth.listSessions(session)));
+app.delete("/v1/auth/sessions", authenticated((session, request) => (
+  request.query.scope === "others"
+    ? auth.revokeOtherSessions(session)
+    : invalid("Use scope=others para encerrar as outras sessões.")
+), 204));
+app.delete("/v1/auth/sessions/:id", authenticated(({ userId }, request) => (
+  auth.revokeSession(userId, routeId(request, "Sessão não encontrada."))
+), 204));
 app.get("/v1/auth/me", authenticated(({ userId }) => auth.me(userId)));
 app.patch("/v1/auth/me", authenticated(({ userId }, request) => (
   auth.updateProfile(userId, parseProfilePatch(parseBody(request.body)))
