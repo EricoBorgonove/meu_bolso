@@ -2,7 +2,7 @@
 
 import { Fragment, useState, type ReactNode } from "react";
 import { Pencil, Plus, X, type LucideIcon } from "lucide-react";
-import { primaryButtonClass } from "@/components/ui/styles";
+import { primaryButtonClass, secondaryButtonClass } from "@/components/ui/styles";
 
 interface FormDialogProps {
   title: string;
@@ -11,11 +11,15 @@ interface FormDialogProps {
   editLabel?: string;
   /** Ícone do botão de criação. */
   icon?: LucideIcon;
+  /** secondary: botão de criação mais discreto, para ações dentro de listas. */
+  variant?: "primary" | "secondary";
   /** O formulário é montado de novo a cada abertura, com valores iniciais limpos. */
   children: (close: () => void) => ReactNode;
 }
 
-export function FormDialog({ title, createLabel, editLabel, icon: Icon = Plus, children }: FormDialogProps) {
+export function FormDialog({
+  title, createLabel, editLabel, icon: Icon = Plus, variant = "primary", children,
+}: FormDialogProps) {
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
   const [openCount, setOpenCount] = useState(0);
   const close = () => dialog?.close();
@@ -28,7 +32,11 @@ export function FormDialog({ title, createLabel, editLabel, icon: Icon = Plus, c
   return (
     <>
       {createLabel ? (
-        <button type="button" onClick={open} className={primaryButtonClass}>
+        <button
+          type="button"
+          onClick={open}
+          className={variant === "primary" ? primaryButtonClass : `${secondaryButtonClass} gap-1.5`}
+        >
           <Icon className="h-4 w-4" aria-hidden />
           {createLabel}
         </button>

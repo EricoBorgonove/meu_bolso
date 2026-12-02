@@ -62,3 +62,20 @@ export function describeFrequency(frequency: "weekly" | "monthly" | "yearly", st
     .format(new Date(Date.UTC(year, month - 1, day)));
   return `Toda ${weekday}`;
 }
+
+/** Preço unitário em reais, com até 8 casas (cripto e frações de centavo). */
+export function formatPriceBRL(value: number | string): string {
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 8,
+  }).format(Number(value));
+}
+
+/** Quantidade com até 8 casas: "1.234,5". */
+export function formatQuantity(value: number | string): string {
+  return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 8 }).format(Number(value));
+}
+
+/** "32.03" → "32,03", para preencher campos de número decimal. */
+export function decimalInput(value: string): string {
+  return value.replace(".", ",");
+}

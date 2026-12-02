@@ -14,6 +14,14 @@ Um lançamento novo também pode **repetir** toda semana, todo mês ou todo ano,
 
 Um lançamento numa conta pode ser marcado como **Pix**. Em **Recorrentes**, o botão **Novo Pix recorrente** registra um Pix fixo, enviado ou recebido, com favorecido e chave Pix opcional. A chave é validada e guardada sem formatação: CPF (11 dígitos), CNPJ (14 dígitos), e-mail, celular com `+55` ou chave aleatória. Cada data vira um lançamento "Pix para Fulano" (ou "Pix de Fulano", na receita) na conta escolhida, e a lista tem um botão para copiar a chave. O app só registra: a transferência continua sendo feita no banco. Pix não pode sair de um cartão.
 
+Na tela **Investimentos**, você cria contas de investimento, uma para cada corretora ou banco, e cadastra os ativos de cada uma. Ações, FIIs, ETFs, BDRs e cripto são acompanhados por quantidade e cotação, com preço médio pela média móvel (com as taxas). Renda fixa, fundos, previdência e outros são acompanhados pelo valor. Em cada ativo, **Movimentar** registra:
+- compra ou aporte;
+- venda ou resgate;
+- proventos (dividendos, JCP, rendimentos de FII);
+- nos ativos por valor, rendimentos e perdas.
+
+**Cotação** atualiza o preço do ativo; ele também acompanha a negociação mais recente. **Atualizar valor** informa o saldo atual de um ativo por valor, e a diferença vira rendimento ou perda. O resultado de cada ativo é valor atual + resgates + proventos − aportes, ou seja, inclui o que já foi vendido e o que ainda está na carteira. A tela mostra os totais, o resultado em reais e em porcentagem sobre os aportes, e a distribuição por tipo de ativo. Aportes, resgates e proventos podem ser ligados a uma conta comum: o aporte sai do saldo dela e o resgate ou provento entra, sem contar como despesa ou receita. A cotação é informada à mão.
+
 Na tela **Orçamentos**, você define um teto de gasto por categoria de despesa em cada mês, como "Alimentação até R$ 800". A tela mostra quanto já foi gasto, quanto resta e avisa quando o teto é ultrapassado. O gasto soma as despesas da categoria no mês, em contas e cartões. Num mês vazio, o botão **Copiar do mês anterior** repete os tetos do mês passado. O **Painel** mostra os orçamentos mais apertados, um alerta quando algum passa do teto e a fatura atual de cada cartão.
 
 ## Identidade visual
