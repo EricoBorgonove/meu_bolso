@@ -80,6 +80,7 @@ const recurrenceId = (request: Request) => routeId(request, "Recorrência não e
 const paymentId = (request: Request) => routeId(request, "Pagamento não encontrado.", "paymentId");
 
 app.get("/v1/auth/session", authenticated(({ userId, email }) => ({ userId, email })));
+app.post("/v1/auth/password", authenticated((session, request) => auth.changePassword(session, request), 204));
 app.get("/v1/auth/sessions", authenticated((session) => auth.listSessions(session)));
 app.delete("/v1/auth/sessions", authenticated((session, request) => (
   request.query.scope === "others"

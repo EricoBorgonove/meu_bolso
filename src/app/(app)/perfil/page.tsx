@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui/page-header";
+import { PasswordForm } from "@/components/profile/password-form";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { SessionList } from "@/components/profile/session-list";
 import { cardClass } from "@/components/ui/styles";
@@ -25,6 +26,14 @@ export default async function PerfilPage() {
           {user.name ? `Conta criada em ${since}.` : "Sua conta ainda não tem nome. Preencha abaixo."}
         </p>
         <ProfileForm user={user} />
+      </section>
+
+      <section className={`${cardClass} p-5 sm:p-6`} aria-labelledby="perfil-senha">
+        <h2 id="perfil-senha" className="text-lg font-semibold text-emerald-950">Senha</h2>
+        <p className="mb-4 mt-1 text-sm text-slate-600">
+          Ao trocar a senha, os outros aparelhos saem da conta; este continua conectado.
+        </p>
+        <PasswordForm />
       </section>
 
       <section className={`${cardClass} p-5 sm:p-6`} aria-labelledby="perfil-sessoes">

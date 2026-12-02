@@ -2,10 +2,10 @@ import { compare, hash } from "bcryptjs";
 import type { CookieOptions, Request, Response } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import type { Pool } from "pg";
-import { notFound } from "./http.js";
+import { HttpError, invalid, notFound } from "./http.js";
 import { maxPasswordBytes, passwordProblem } from "./passwords.js";
 import { type AttemptKind, createThrottle, waitMessage } from "./throttle.js";
-import { type Fields, isId, parseRequiredText } from "./validation.js";
+import { type Fields, isId, parseBody, parseRequiredText } from "./validation.js";
 
 const cookieName = "mb_session";
 const sessionSeconds = 7 * 24 * 60 * 60;
@@ -122,6 +122,25 @@ export function createAuth(pool: Pool, secret: string) {
     return row ? { userId, email: row.email, sessionId } : null;
   }
 
+  /**
+   * Confere a senha de quem já está logado, antes de uma ação sensível. Erros contam no mesmo
+   * limite do login, para a tela não servir de atalho a quem pegou uma sessão aberta.
+   */
+  async function confirmPassword(session: Session, password: unknown, ip: string) {
+    const wait = await throttle.wait("login", session.email, ip);
+    if (wait) throw new HttpError(429, waitMessage(wait));
+    if (typeof password !== "string" || !password || Buffer.byteLength(password) > maxPasswordBytes) {
+      invalid("Informe a sua senha atual.");
+    }
+    const { rows: [user] } = await pool.query<{ password_hash: string }>(
+      "SELECT password_hash FROM app_users WHERE id = $1",
+      [session.userId],
+    );
+    const valid = Boolean(user) && await compare(password, user.password_hash);
+    await throttle.record("login", session.email, ip, valid);
+    if (!valid) invalid("A senha atual está incorreta.");
+  }
+
   function credentials(request: Request) {
     const email = typeof request.body?.email === "string" ? request.body.email.trim().toLowerCase() : "";
     const password = typeof request.body?.password === "string" ? request.body.password : "";
@@ -181,6 +200,20 @@ export function createAuth(pool: Pool, secret: string) {
       if (session) await pool.query("DELETE FROM sessions WHERE id = $1", [session.sessionId]);
       response.cookie(cookieName, "", { ...cookieOptions, maxAge: 0 });
       response.status(204).end();
+    },
+
+    /** Troca a senha e encerra as sessões dos outros aparelhos. */
+    async changePassword(session: Session, request: Request) {
+      const body = parseBody(request.body);
+      await confirmPassword(session, body.currentPassword, clientIp(request));
+      const password = typeof body.newPassword === "string" ? body.newPassword : "";
+      const problem = passwordProblem(password, session.email);
+      if (problem) invalid(problem);
+      if (password === body.currentPassword) invalid("A nova senha deve ser diferente da atual.");
+      await pool.query("UPDATE app_users SET password_hash = $2 WHERE id = $1", [
+        session.userId, await hash(password, 12),
+      ]);
+      await pool.query("DELETE FROM sessions WHERE user_id = $1 AND id <> $2", [session.userId, session.sessionId]);
     },
 
     /** Dados da conta para a tela de perfil. */
