@@ -216,6 +216,37 @@ export function createAuth(pool: Pool, secret: string) {
       await pool.query("DELETE FROM sessions WHERE user_id = $1 AND id <> $2", [session.userId, session.sessionId]);
     },
 
+    /**
+     * Exclui a conta e todos os dados dela, depois de conferir a senha. As tabelas que dependem
+     * de contas e cartões vão primeiro, porque essas ligações bloqueiam a exclusão (RESTRICT);
+     * o resto sai em cascata com o usuário.
+     */
+    async deleteAccount(request: Request, response: Response) {
+      const session = await getSession(request);
+      if (!session) {
+        response.status(401).json({ error: "Sessão inválida." });
+        return;
+      }
+      await confirmPassword(session, parseBody(request.body).password, clientIp(request));
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        for (const table of ["card_payments", "transactions", "recurrences"]) {
+          await client.query(`DELETE FROM ${table} WHERE user_id = $1`, [session.userId]);
+        }
+        await client.query("DELETE FROM app_users WHERE id = $1", [session.userId]);
+        await client.query("DELETE FROM auth_attempts WHERE email = $1", [session.email]);
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+      response.cookie(cookieName, "", { ...cookieOptions, maxAge: 0 });
+      response.status(204).end();
+    },
+
     /** Dados da conta para a tela de perfil. */
     async me(userId: string) {
       const { rows: [user] } = await pool.query(`

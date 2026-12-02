@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui/page-header";
+import { DeleteAccountForm } from "@/components/profile/delete-account-form";
 import { PasswordForm } from "@/components/profile/password-form";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { SessionList } from "@/components/profile/session-list";
@@ -42,6 +43,14 @@ export default async function PerfilPage() {
           Onde sua conta está aberta. Se não reconhecer um aparelho, encerre a sessão e troque a senha.
         </p>
         <SessionList sessions={sessions} />
+      </section>
+
+      <section className={`${cardClass} border-rose-200 p-5 sm:p-6`} aria-labelledby="perfil-excluir">
+        <h2 id="perfil-excluir" className="text-lg font-semibold text-rose-800">Excluir conta</h2>
+        <p className="mb-4 mt-1 text-sm text-slate-600">
+          Apaga a sua conta e todos os dados financeiros dela, em todos os aparelhos. Não é possível desfazer.
+        </p>
+        <DeleteAccountForm />
       </section>
     </div>
   );

@@ -1,6 +1,9 @@
 "use server";
 
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import type { FormState } from "@/types/finance";
+import { sessionCookieName } from "@/lib/api";
 import { field, mutate, resourcePath } from "@/lib/mutation";
 
 export async function updateProfileAction(_prev: FormState, formData: FormData) {
@@ -23,4 +26,15 @@ export async function changePasswordAction(_prev: FormState, formData: FormData)
     currentPassword: field(formData, "currentPassword"),
     newPassword: field(formData, "newPassword"),
   });
+}
+
+/** Exclui a conta e todos os dados; em seguida apaga o cookie e volta para o login. */
+export async function deleteMyAccountAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  if (formData.get("understood") !== "on") {
+    return { error: "Marque a confirmação para excluir a conta." };
+  }
+  const result = await mutate("/v1/auth/me", "DELETE", { password: field(formData, "password") });
+  if (!result || "error" in result) return result;
+  (await cookies()).delete(sessionCookieName);
+  redirect("/auth/login?conta=excluida");
 }
