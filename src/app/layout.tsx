@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./globals.css";
+import { ServiceWorker } from "@/components/pwa/service-worker";
 
 export const metadata: Metadata = {
   title: {
@@ -36,7 +37,10 @@ export default async function RootLayout({
       lang="pt-BR"
       className="h-full antialiased"
     >
-      <body className="min-h-full font-sans">{children}</body>
+      <body className="min-h-full font-sans">
+        {children}
+        <ServiceWorker />
+      </body>
     </html>
   );
 }
