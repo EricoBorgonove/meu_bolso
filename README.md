@@ -20,6 +20,8 @@ Na tela **Orçamentos**, você define um teto de gasto por categoria de despesa 
 
 O site envia cabeçalhos de segurança em todas as respostas. A Content Security Policy usa um nonce novo a cada página (`src/proxy.ts`): só rodam os scripts que o próprio Next.js renderizou, e o site não pode ser aberto dentro de outro site. Por isso todas as páginas são renderizadas por requisição. Os demais cabeçalhos ficam em `next.config.ts`: HSTS (o navegador passa a usar só HTTPS), `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin` e uma `Permissions-Policy` que bloqueia câmera, microfone, localização e pagamentos.
 
+Uma senha nova precisa ter de 10 caracteres a 72 bytes. A API recusa senhas comuns, senhas feitas só de números e símbolos, senhas com menos de 5 caracteres diferentes, uma palavra óbvia cercada de números e símbolos (como `Senha@2024`) e senhas que contêm o e-mail. Não há exigência de maiúscula ou símbolo; uma frase com algumas palavras é o mais recomendado. Na tela, um medidor mostra a força da senha enquanto ela é digitada. A regra vale para senhas novas; quem já tem conta continua entrando com a senha atual.
+
 ## Instalação na VPS
 
 Requer Docker Engine com o plugin Docker Compose e um proxy reverso HTTPS. A instalação inicial cria um banco vazio.

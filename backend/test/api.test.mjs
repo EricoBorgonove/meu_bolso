@@ -9,6 +9,21 @@ test("autenticação e dados financeiros são isolados por conta", async () => {
   try {
     assert.equal((await request("dashboard")).status, 401);
     assert.equal((await request("auth/register", { body: { email: "inválido", password } })).status, 400);
+    const weakEmail = t.email("weak");
+    for (const [weak, message] of [
+      ["curta1234", /pelo menos 10/],
+      ["1234567890", /fácil de adivinhar/],
+      ["Senha@2024!", /fácil de adivinhar/],
+      ["Flamengo#12345", /fácil de adivinhar/],
+      ["aaaaaaaaaaaa", /fácil de adivinhar/],
+      ["98765432109!@#", /fácil de adivinhar/],
+      [`${weakEmail.split("@")[0]}-x`, /e-mail/],
+      ["ç".repeat(37), /72 bytes/],
+    ]) {
+      const response = await request("auth/register", { body: { email: weakEmail, password: weak } });
+      assert.equal(response.status, 400, weak);
+      assert.match((await response.json()).error, message, weak);
+    }
     const registered = [await t.register("a"), await t.register("b")];
     const emails = registered.map(({ email }) => email);
     assert.match(

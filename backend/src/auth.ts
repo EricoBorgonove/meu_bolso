@@ -2,6 +2,7 @@ import { compare, hash } from "bcryptjs";
 import type { CookieOptions, Request, Response } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import type { Pool } from "pg";
+import { maxPasswordBytes, passwordProblem } from "./passwords.js";
 
 const cookieName = "mb_session";
 const sessionSeconds = 7 * 24 * 60 * 60;
@@ -52,8 +53,9 @@ export function createAuth(pool: Pool, secret: string) {
         response.status(400).json({ error: "Informe um e-mail válido." });
         return;
       }
-      if (password.length < 8 || Buffer.byteLength(password) > 72) {
-        response.status(400).json({ error: "A senha deve ter pelo menos 8 caracteres e no máximo 72 bytes." });
+      const problem = passwordProblem(password, email);
+      if (problem) {
+        response.status(400).json({ error: problem });
         return;
       }
       const { rows: [user] } = await pool.query<User>(`
@@ -69,7 +71,7 @@ export function createAuth(pool: Pool, secret: string) {
 
     async login(request: Request, response: Response) {
       const { email, password } = credentials(request);
-      if (!email || !password || email.length > 254 || Buffer.byteLength(password) > 72) {
+      if (!email || !password || email.length > 254 || Buffer.byteLength(password) > maxPasswordBytes) {
         response.status(400).json({ error: "Informe e-mail e senha válidos." });
         return;
       }

@@ -4,8 +4,7 @@ import { useActionState } from "react";
 import { submitKeepingFields } from "@/components/ui/use-form-action";
 import Link from "next/link";
 import { registerAction, type AuthFormState } from "@/actions/auth";
-
-const MIN_PASSWORD = 8;
+import { MIN_PASSWORD, NewPasswordField } from "@/components/auth/new-password-field";
 
 export function RegisterForm() {
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(
@@ -31,20 +30,7 @@ export function RegisterForm() {
           className="w-full rounded-xl border border-emerald-100 bg-white px-3 py-2.5 text-sm outline-none ring-emerald-500/30 focus:ring-2"
         />
       </div>
-      <div className="space-y-1">
-        <label htmlFor="register-password" className="text-sm font-medium text-slate-700">
-          Senha (mín. {MIN_PASSWORD} caracteres)
-        </label>
-        <input
-          id="register-password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={MIN_PASSWORD}
-          className="w-full rounded-xl border border-emerald-100 bg-white px-3 py-2.5 text-sm outline-none ring-emerald-500/30 focus:ring-2"
-        />
-      </div>
+      <NewPasswordField id="register-password" className="w-full rounded-xl border border-emerald-100 bg-white px-3 py-2.5 text-sm outline-none ring-emerald-500/30 focus:ring-2" />
       <div className="space-y-1">
         <label htmlFor="register-confirm" className="text-sm font-medium text-slate-700">
           Confirmar senha
