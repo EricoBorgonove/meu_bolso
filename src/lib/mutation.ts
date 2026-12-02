@@ -55,3 +55,12 @@ export function moneyField(formData: FormData, name: string) {
   if (text.includes(",")) return text.replace(/\./g, "").replace(",", ".");
   return /^-?\d{1,3}(\.\d{3})+$/.test(text) ? text.replace(/\./g, "") : text;
 }
+
+/**
+ * Número decimal com até 8 casas, como quantidade de cotas ou cotação: "10,5", "1.234,56789"
+ * ou "1234.56789". Com vírgula, os pontos são separadores de milhar.
+ */
+export function decimalField(formData: FormData, name: string) {
+  const text = field(formData, name).replace(/\s|R\$/g, "");
+  return text.includes(",") ? text.replace(/\./g, "").replace(",", ".") : text;
+}

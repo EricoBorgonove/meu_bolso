@@ -195,3 +195,94 @@ export interface SessionInfo {
   /** Minutos desde o último acesso, calculados pela API. */
   idleMinutes: number;
 }
+
+export const assetKindLabels = {
+  stock: "Ação",
+  fii: "FII",
+  etf: "ETF",
+  bdr: "BDR",
+  crypto: "Cripto",
+  fixed_income: "Renda fixa",
+  fund: "Fundo",
+  pension: "Previdência",
+  other: "Outro",
+} as const;
+
+export type AssetKind = keyof typeof assetKindLabels;
+
+/** Ativos acompanhados por quantidade e cotação; os demais, pelo valor. */
+export const quotedAssetKinds: AssetKind[] = ["stock", "fii", "etf", "bdr", "crypto"];
+
+export const movementTypeLabels = {
+  buy: "Aporte",
+  sell: "Resgate",
+  income: "Provento",
+  gain: "Rendimento",
+  loss: "Perda",
+} as const;
+
+export type MovementType = keyof typeof movementTypeLabels;
+
+/** Totais de investimentos; resultado = valor + resgates + proventos − aportes. */
+export interface InvestmentTotals {
+  value: string;
+  contributed: string;
+  withdrawn: string;
+  income: string;
+  /** Aportes − resgates. */
+  invested: string;
+  result: string;
+}
+
+export interface InvestmentAccount {
+  id: string;
+  name: string;
+  institution: string | null;
+}
+
+export interface InvestmentsSummary {
+  totals: InvestmentTotals;
+  accounts: (InvestmentAccount & { assetCount: number; totals: InvestmentTotals })[];
+  allocation: { kind: AssetKind; value: string }[];
+}
+
+export interface InvestmentAsset {
+  id: string;
+  name: string;
+  kind: AssetKind;
+  quoted: boolean;
+  /** Só em ativos com cotação. */
+  quantity: string | null;
+  price: string | null;
+  priceDate: string | null;
+  averagePrice: string | null;
+  value: string;
+  contributed: string;
+  withdrawn: string;
+  income: string;
+  result: string;
+  movementCount: number;
+}
+
+export interface InvestmentMovement {
+  id: string;
+  assetId: string;
+  assetName: string;
+  assetKind: AssetKind;
+  type: MovementType;
+  date: string;
+  quantity: string | null;
+  unitPrice: string | null;
+  fees: string;
+  amount: string;
+  cashAccountId: string | null;
+  cashAccountName: string | null;
+  note: string | null;
+}
+
+export interface InvestmentDetail {
+  account: InvestmentAccount;
+  totals: InvestmentTotals;
+  assets: InvestmentAsset[];
+  movements: InvestmentMovement[];
+}

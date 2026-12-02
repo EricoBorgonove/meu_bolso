@@ -1,4 +1,4 @@
-import { CreditCard, Landmark, LayoutDashboard, PiggyBank, Repeat, Tags, Wallet } from "lucide-react";
+import { CreditCard, Landmark, LayoutDashboard, PiggyBank, Repeat, Tags, TrendingUp, Wallet } from "lucide-react";
 
 export const navItems = [
   { href: "/dashboard", label: "Painel", icon: LayoutDashboard },
@@ -8,4 +8,5 @@ export const navItems = [
   { href: "/categorias", label: "Categorias", icon: Tags },
   { href: "/orcamentos", label: "Orçamentos", icon: PiggyBank },
   { href: "/cartoes", label: "Cartões", icon: CreditCard },
+  { href: "/investimentos", label: "Investimentos", icon: TrendingUp },
 ] as const;
