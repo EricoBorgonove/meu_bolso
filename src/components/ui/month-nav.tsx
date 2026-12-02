@@ -15,7 +15,7 @@ export function MonthNav({ monthKey, label, href }: {
       <Link href={href(shiftMonth(monthKey, -1))} aria-label="Mês anterior" className={cn(secondaryButtonClass, "shrink-0 p-2.5")}>
         <ChevronLeft className="h-4 w-4" aria-hidden />
       </Link>
-      <p className="min-w-0 flex-1 truncate text-center text-sm font-semibold text-emerald-950 sm:flex-none sm:px-2">
+      <p className="min-w-0 flex-1 truncate text-center text-sm font-semibold text-navy-950 sm:flex-none sm:px-2">
         {label}
       </p>
       <Link href={href(shiftMonth(monthKey, 1))} aria-label="Próximo mês" className={cn(secondaryButtonClass, "shrink-0 p-2.5")}>

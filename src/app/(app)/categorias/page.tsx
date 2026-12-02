@@ -38,14 +38,14 @@ export default async function CategoriasPage() {
           const items = categories.filter((category) => category.type === type);
           return (
             <section key={type} className={cardClass}>
-              <div className="flex items-center justify-between gap-2 border-b border-emerald-50 px-4 py-3">
-                <h2 className="text-base font-semibold text-emerald-950">{title}</h2>
+              <div className="flex items-center justify-between gap-2 border-b border-brand-50 px-4 py-3">
+                <h2 className="text-base font-semibold text-navy-950">{title}</h2>
                 <span className="text-xs text-slate-500">{items.length}</span>
               </div>
               {items.length === 0 ? (
                 <EmptyState>Nenhuma categoria.</EmptyState>
               ) : (
-                <ul className="divide-y divide-emerald-50">
+                <ul className="divide-y divide-brand-50">
                   {items.map((category) => (
                     <ListRow
                       key={category.id}

@@ -4,8 +4,8 @@ import { cardClass } from "@/components/ui/styles";
 import { cn } from "@/lib/utils";
 
 const tones = {
-  neutral: "text-emerald-950",
-  income: "text-emerald-700",
+  neutral: "text-navy-950",
+  income: "text-brand-700",
   expense: "text-rose-700",
 };
 

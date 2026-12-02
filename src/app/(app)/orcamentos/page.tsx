@@ -59,7 +59,7 @@ export default async function OrcamentosPage({
             ) : null}
           </div>
         ) : (
-          <ul className="divide-y divide-emerald-50">
+          <ul className="divide-y divide-brand-50">
             {budgets.map((budget) => (
               <li key={budget.id} className="flex items-center gap-2 px-4 py-4">
                 <BudgetProgress budget={budget} />

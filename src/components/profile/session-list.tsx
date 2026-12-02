@@ -30,7 +30,7 @@ export function SessionList({ sessions }: { sessions: SessionInfo[] }) {
 
   return (
     <div className="space-y-3">
-      <ul className="divide-y divide-emerald-50 rounded-xl border border-emerald-100">
+      <ul className="divide-y divide-brand-50 rounded-xl border border-brand-100">
         {sessions.map((session) => {
           const device = describeDevice(session.userAgent);
           const Icon = device.mobile ? Smartphone : Laptop;
@@ -41,7 +41,7 @@ export function SessionList({ sessions }: { sessions: SessionInfo[] }) {
                 <p className="truncate text-sm font-medium text-slate-800">
                   {device.label}
                   {session.current ? (
-                    <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
+                    <span className="ml-2 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">
                       Este aparelho
                     </span>
                   ) : null}

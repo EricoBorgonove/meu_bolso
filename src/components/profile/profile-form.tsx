@@ -79,7 +79,7 @@ export function ProfileForm({ user }: { user: UserProfile }) {
           </div>
         </div>
         <FormError state={state} />
-        {state && "ok" in state ? <p className="text-sm text-emerald-700" role="status">Dados salvos.</p> : null}
+        {state && "ok" in state ? <p className="text-sm text-brand-700" role="status">Dados salvos.</p> : null}
         <button type="submit" disabled={pending} className={primaryButtonClass}>
           {pending ? "Salvando…" : "Salvar"}
         </button>

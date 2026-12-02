@@ -21,7 +21,7 @@ export default async function VincularPage() {
     >
       <LinkGoogleForm />
       <p className="text-center text-xs text-slate-600">
-        <Link href="/auth/login" className="font-medium text-emerald-700 hover:underline">Entrar só com a senha</Link>
+        <Link href="/auth/login" className="font-medium text-brand-700 hover:underline">Entrar só com a senha</Link>
       </p>
     </AuthPage>
   );

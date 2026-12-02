@@ -37,7 +37,7 @@ function ChartCard({ title, subtitle, empty, children }: {
 }) {
   return (
     <section className={cn(cardClass, "min-w-0 p-4 sm:p-5")}>
-      <h2 className="text-base font-semibold text-emerald-950">{title}</h2>
+      <h2 className="text-base font-semibold text-navy-950">{title}</h2>
       <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
       <div className="mt-4 h-64 w-full min-w-0 sm:h-72">
         {empty ? (
@@ -70,9 +70,9 @@ export function DashboardCharts({ monthlyBars, categoryExpenses }: DashboardChar
             width={56}
             tickFormatter={(value) => (hidden ? "•••" : compact.format(Number(value)))}
           />
-          <Tooltip formatter={money} contentStyle={{ borderRadius: 12, border: "1px solid #d1fae5" }} />
+          <Tooltip formatter={money} contentStyle={{ borderRadius: 12, border: "1px solid #daf9b9" }} />
           <Legend wrapperStyle={{ fontSize: 12 }} />
-          <Bar dataKey="receitas" name="Receitas" fill="#059669" radius={[6, 6, 0, 0]} />
+          <Bar dataKey="receitas" name="Receitas" fill="#01570c" radius={[6, 6, 0, 0]} />
           <Bar dataKey="despesas" name="Despesas" fill="#f43f5e" radius={[6, 6, 0, 0]} />
         </BarChart>
       </ChartCard>

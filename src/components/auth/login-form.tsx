@@ -14,7 +14,7 @@ export function LoginForm() {
   return (
     <form
       onSubmit={submitKeepingFields(formAction)}
-      className="space-y-4 rounded-2xl border border-emerald-100/80 bg-white/95 p-6 shadow-sm backdrop-blur"
+      className="space-y-4 rounded-2xl border border-brand-100/80 bg-white/95 p-6 shadow-sm backdrop-blur"
     >
       <div className="space-y-1">
         <label htmlFor="email" className="text-sm font-medium text-slate-700">
@@ -26,7 +26,7 @@ export function LoginForm() {
           type="email"
           autoComplete="email"
           required
-          className="w-full rounded-xl border border-emerald-100 bg-white px-3 py-2.5 text-sm outline-none ring-emerald-500/30 focus:ring-2"
+          className="w-full rounded-xl border border-brand-100 bg-white px-3 py-2.5 text-sm outline-none ring-brand-500/30 focus:ring-2"
         />
       </div>
       <div className="space-y-1">
@@ -39,7 +39,7 @@ export function LoginForm() {
           type="password"
           autoComplete="current-password"
           required
-          className="w-full rounded-xl border border-emerald-100 bg-white px-3 py-2.5 text-sm outline-none ring-emerald-500/30 focus:ring-2"
+          className="w-full rounded-xl border border-brand-100 bg-white px-3 py-2.5 text-sm outline-none ring-brand-500/30 focus:ring-2"
         />
       </div>
       {state?.error ? (
@@ -50,13 +50,13 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="flex w-full items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-70"
+        className="flex w-full items-center justify-center rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-70"
       >
         {pending ? "Entrando…" : "Entrar"}
       </button>
       <p className="text-center text-xs text-slate-600">
         Novo por aqui?{" "}
-        <Link href="/auth/register" className="font-medium text-emerald-700 hover:underline">
+        <Link href="/auth/register" className="font-medium text-brand-700 hover:underline">
           Criar conta grátis
         </Link>
       </p>

@@ -108,7 +108,7 @@ export default async function TransacoesPage({
         {transactions.length === 0 ? (
           <EmptyState>Nenhum lançamento neste mês.</EmptyState>
         ) : (
-          <ul className="divide-y divide-emerald-50">
+          <ul className="divide-y divide-brand-50">
             {transactions.map((row) => {
               const label = transactionLabel(row);
               return (
@@ -121,7 +121,7 @@ export default async function TransacoesPage({
                     row.accountName ?? `cartão ${row.cardName}`
                   }${row.recurrenceId ? " · recorrente" : ""}`}
                   value={
-                    <span className={row.type === "income" ? "text-emerald-700" : "text-rose-700"}>
+                    <span className={row.type === "income" ? "text-brand-700" : "text-rose-700"}>
                       <Money value={row.amount} prefix={row.type === "income" ? "+ " : "− "} />
                     </span>
                   }
@@ -140,13 +140,13 @@ export default async function TransacoesPage({
 
       {payments.length > 0 ? (
         <section className={cardClass}>
-          <div className="border-b border-emerald-50 px-4 py-3">
-            <h2 className="text-base font-semibold text-emerald-950">Pagamentos de fatura</h2>
+          <div className="border-b border-brand-50 px-4 py-3">
+            <h2 className="text-base font-semibold text-navy-950">Pagamentos de fatura</h2>
             <p className="text-xs text-slate-500">
               Saem do saldo da conta, mas não somam nas despesas: as compras já contaram no mês em que foram feitas.
             </p>
           </div>
-          <ul className="divide-y divide-emerald-50">
+          <ul className="divide-y divide-brand-50">
             {payments.map((payment) => (
               <ListRow
                 key={payment.id}

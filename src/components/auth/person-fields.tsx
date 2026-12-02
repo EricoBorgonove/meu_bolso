@@ -7,7 +7,7 @@ import { MaskedInput } from "@/components/ui/masked-input";
 import { fieldClass, labelClass } from "@/components/ui/styles";
 import { formatCpf, formatPhone } from "@/lib/brazil";
 
-export const legendClass = "text-xs font-semibold uppercase tracking-wide text-emerald-800";
+export const legendClass = "text-xs font-semibold uppercase tracking-wide text-brand-800";
 
 export function Field({ id, label, children, hint }: { id: string; label: string; children: ReactNode; hint?: string }) {
   return (
@@ -87,10 +87,10 @@ export function PersonFields({ defaultName }: { defaultName?: string }) {
 export function TermsCheckbox() {
   return (
     <label className="flex items-start gap-2 text-sm text-slate-700">
-      <input type="checkbox" name="acceptTerms" required className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600" />
+      <input type="checkbox" name="acceptTerms" required className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600" />
       <span>
         Li e aceito a{" "}
-        <Link href="/privacidade" target="_blank" className="font-medium text-emerald-700 underline">
+        <Link href="/privacidade" target="_blank" className="font-medium text-brand-700 underline">
           política de privacidade
         </Link>
         .

@@ -71,7 +71,7 @@ function CategoryForm({ category, type, onDone }: CategoryDialogProps & { onDone
             name="color"
             type="color"
             defaultValue={category?.color ?? "#64748b"}
-            className="h-11 w-16 cursor-pointer rounded-xl border border-emerald-100 bg-white p-1"
+            className="h-11 w-16 cursor-pointer rounded-xl border border-brand-100 bg-white p-1"
           />
         </div>
       </div>

@@ -23,9 +23,9 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
       onClick={copy}
       aria-label={copied ? "Copiado" : label}
       title={copied ? "Copiado" : label}
-      className="rounded-lg p-2 text-slate-500 hover:bg-emerald-50 hover:text-emerald-800"
+      className="rounded-lg p-2 text-slate-500 hover:bg-brand-50 hover:text-brand-800"
     >
-      {copied ? <Check className="h-4 w-4 text-emerald-700" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
+      {copied ? <Check className="h-4 w-4 text-brand-700" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
     </button>
   );
 }

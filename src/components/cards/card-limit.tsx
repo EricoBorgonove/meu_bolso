@@ -8,14 +8,14 @@ export function CardLimit({ card }: { card: CreditCard }) {
   return (
     <div className="space-y-1.5">
       <div
-        className="h-2 w-full overflow-hidden rounded-full bg-emerald-100/80"
+        className="h-2 w-full overflow-hidden rounded-full bg-brand-100/80"
         role="progressbar"
         aria-label={`Limite usado do ${card.name}`}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(ratio * 100)}
       >
-        <div className={cn("h-full rounded-full", ratio >= 0.9 ? "bg-rose-500" : "bg-emerald-600")} style={{ width: `${ratio * 100}%` }} />
+        <div className={cn("h-full rounded-full", ratio >= 0.9 ? "bg-rose-500" : "bg-brand-600")} style={{ width: `${ratio * 100}%` }} />
       </div>
       <p className="text-xs text-slate-500">
         Disponível <Money value={card.available} /> de <Money value={card.limit} />

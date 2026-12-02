@@ -27,12 +27,12 @@ export default async function ContasPage() {
         {accounts.length === 0 ? (
           <EmptyState>Nenhuma conta cadastrada. Crie uma para começar a lançar receitas e despesas.</EmptyState>
         ) : (
-          <ul className="divide-y divide-emerald-50">
+          <ul className="divide-y divide-brand-50">
             {accounts.map((account) => (
               <ListRow
                 key={account.id}
                 title={
-                  <Link href={`/transacoes?source=account:${account.id}`} className="hover:text-emerald-800 hover:underline">
+                  <Link href={`/transacoes?source=account:${account.id}`} className="hover:text-brand-800 hover:underline">
                     {account.name}
                   </Link>
                 }
@@ -40,7 +40,7 @@ export default async function ContasPage() {
                   account.transactionCount === 1 ? "lançamento" : "lançamentos"
                 }`}
                 value={
-                  <span className={cn(Number(account.balance) < 0 ? "text-rose-700" : "text-emerald-950")}>
+                  <span className={cn(Number(account.balance) < 0 ? "text-rose-700" : "text-navy-950")}>
                     <Money value={account.balance} />
                   </span>
                 }

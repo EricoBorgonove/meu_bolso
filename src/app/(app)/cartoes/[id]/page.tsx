@@ -44,12 +44,12 @@ export default async function FaturaPage({
   return (
     <div className="space-y-6">
       <header className="space-y-3">
-        <Link href="/cartoes" className="inline-flex items-center gap-1 text-sm font-medium text-emerald-700 hover:underline">
+        <Link href="/cartoes" className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline">
           <ArrowLeft className="h-4 w-4" aria-hidden /> Cartões
         </Link>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-center gap-1">
-            <h1 className="truncate text-2xl font-bold tracking-tight text-emerald-950 sm:text-3xl">{card.name}</h1>
+            <h1 className="truncate text-2xl font-bold tracking-tight text-navy-950 sm:text-3xl">{card.name}</h1>
             <CardDialog card={card} />
           </div>
           <div className="flex flex-col gap-2 sm:flex-row [&>*]:w-full sm:[&>*]:w-auto">
@@ -91,11 +91,11 @@ export default async function FaturaPage({
       </section>
 
       <section className={cardClass}>
-        <h2 className="border-b border-emerald-50 px-4 py-3 text-base font-semibold text-emerald-950">Compras</h2>
+        <h2 className="border-b border-brand-50 px-4 py-3 text-base font-semibold text-navy-950">Compras</h2>
         {invoice.transactions.length === 0 ? (
           <EmptyState>Nenhuma compra nesta fatura.</EmptyState>
         ) : (
-          <ul className="divide-y divide-emerald-50">
+          <ul className="divide-y divide-brand-50">
             {invoice.transactions.map((row) => {
               const label = transactionLabel(row, "Compra");
               return (
@@ -120,14 +120,14 @@ export default async function FaturaPage({
 
       {invoice.payments.length > 0 ? (
         <section className={cardClass}>
-          <h2 className="border-b border-emerald-50 px-4 py-3 text-base font-semibold text-emerald-950">Pagamentos</h2>
-          <ul className="divide-y divide-emerald-50">
+          <h2 className="border-b border-brand-50 px-4 py-3 text-base font-semibold text-navy-950">Pagamentos</h2>
+          <ul className="divide-y divide-brand-50">
             {invoice.payments.map((payment) => (
               <ListRow
                 key={payment.id}
                 title={`Pago com ${payment.accountName}`}
                 subtitle={formatDatePt(payment.date)}
-                value={<span className="text-emerald-700"><Money value={payment.amount} /></span>}
+                value={<span className="text-brand-700"><Money value={payment.amount} /></span>}
                 actions={
                   <DeleteButton
                     id={payment.id}

@@ -15,7 +15,7 @@ export function GoogleSection({ user }: { user: UserProfile }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm text-slate-700">
-        <span className="mr-2 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Conectada</span>
+        <span className="mr-2 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-800">Conectada</span>
         Você entra com o Google.
         {user.hasPassword ? null : " Para desconectar, defina antes uma senha."}
       </p>

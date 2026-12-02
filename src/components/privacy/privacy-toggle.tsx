@@ -17,7 +17,7 @@ export function PrivacyToggle({ className, showLabel = false }: { className?: st
       aria-label={showLabel ? undefined : label}
       title={label}
       className={cn(
-        "flex items-center gap-3 rounded-xl text-sm font-medium text-slate-600 transition-colors hover:bg-emerald-50 hover:text-emerald-900",
+        "flex items-center gap-3 rounded-xl text-sm font-medium text-slate-600 transition-colors hover:bg-brand-50 hover:text-brand-900",
         className,
       )}
     >

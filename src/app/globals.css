@@ -1,13 +1,45 @@
 @import "tailwindcss";
 
 :root {
-  /* Paleta: tons de verde + fundo claro (ajuste livremente) */
-  --background: #f8faf8;
-  --foreground: #0f172a;
-  --emerald-brand: #059669;
-  --emerald-muted: #ecfdf5;
-  --card: rgba(255, 255, 255, 0.92);
-  --border-subtle: rgba(16, 185, 129, 0.18);
+  --background: #f8faf6;
+  --foreground: #0a1424;
+}
+
+/*
+ * Paleta da marca Meu Bolso.
+ * - brand: verde principal (#01570C no tom 600) para botões, links e receitas; o 100 é o verde-claro
+ *   (#DAF9B9) de fundos de destaque.
+ * - navy: azul-marinho (#0A1424 no tom 950) para títulos, texto e o menu lateral.
+ * - graphite: textos secundários e slogan.
+ * - O amarelo dourado (#F59E0B) é o amber-500 do Tailwind: só em detalhes e fundos de alerta,
+ *   nunca como cor de texto sobre branco (contraste 2,1:1).
+ */
+@theme {
+  --color-brand-50: #f3fde8;
+  --color-brand-100: #daf9b9;
+  --color-brand-200: #bdec92;
+  --color-brand-300: #93d462;
+  --color-brand-400: #5fb13b;
+  --color-brand-500: #2e8a23;
+  --color-brand-600: #01570c;
+  --color-brand-700: #01480a;
+  --color-brand-800: #023a09;
+  --color-brand-900: #032e08;
+  --color-brand-950: #021a05;
+
+  --color-navy-50: #f1f4f9;
+  --color-navy-100: #dfe5ef;
+  --color-navy-200: #bfcadc;
+  --color-navy-300: #94a5c1;
+  --color-navy-400: #6a7fa3;
+  --color-navy-500: #4b6085;
+  --color-navy-600: #3a4c6c;
+  --color-navy-700: #2c3a55;
+  --color-navy-800: #1c2840;
+  --color-navy-900: #121d31;
+  --color-navy-950: #0a1424;
+
+  --color-graphite: #2a2828;
 }
 
 @theme inline {

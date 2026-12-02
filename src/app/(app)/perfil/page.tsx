@@ -25,7 +25,7 @@ export default async function PerfilPage() {
       <PageHeader title="Meu perfil" description="Seus dados e a segurança da sua conta." />
 
       <section className={`${cardClass} p-5 sm:p-6`} aria-labelledby="perfil-dados">
-        <h2 id="perfil-dados" className="text-lg font-semibold text-emerald-950">Dados pessoais</h2>
+        <h2 id="perfil-dados" className="text-lg font-semibold text-navy-950">Dados pessoais</h2>
         <p className="mb-4 mt-1 text-sm text-slate-600">
           Conta criada em {since}.
         </p>
@@ -33,7 +33,7 @@ export default async function PerfilPage() {
       </section>
 
       <section className={`${cardClass} p-5 sm:p-6`} aria-labelledby="perfil-senha">
-        <h2 id="perfil-senha" className="text-lg font-semibold text-emerald-950">Senha</h2>
+        <h2 id="perfil-senha" className="text-lg font-semibold text-navy-950">Senha</h2>
         <p className="mb-4 mt-1 text-sm text-slate-600">
           {user.hasPassword
             ? "Ao trocar a senha, os outros aparelhos saem da conta; este continua conectado."
@@ -44,13 +44,13 @@ export default async function PerfilPage() {
 
       {withGoogle || user.googleLinked ? (
         <section className={`${cardClass} p-5 sm:p-6`} aria-labelledby="perfil-google">
-          <h2 id="perfil-google" className="mb-3 text-lg font-semibold text-emerald-950">Conta Google</h2>
+          <h2 id="perfil-google" className="mb-3 text-lg font-semibold text-navy-950">Conta Google</h2>
           <GoogleSection user={user} />
         </section>
       ) : null}
 
       <section className={`${cardClass} p-5 sm:p-6`} aria-labelledby="perfil-sessoes">
-        <h2 id="perfil-sessoes" className="text-lg font-semibold text-emerald-950">Aparelhos conectados</h2>
+        <h2 id="perfil-sessoes" className="text-lg font-semibold text-navy-950">Aparelhos conectados</h2>
         <p className="mb-4 mt-1 text-sm text-slate-600">
           Onde sua conta está aberta. Se não reconhecer um aparelho, encerre a sessão e troque a senha.
         </p>

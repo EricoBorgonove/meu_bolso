@@ -81,11 +81,11 @@ function RecurrenceSection({ title, items, lists, empty }: {
 }) {
   return (
     <section className={cardClass}>
-      <h2 className="border-b border-emerald-50 px-4 py-3 text-base font-semibold text-emerald-950">{title}</h2>
+      <h2 className="border-b border-brand-50 px-4 py-3 text-base font-semibold text-navy-950">{title}</h2>
       {items.length === 0 ? (
         <EmptyState>{empty}</EmptyState>
       ) : (
-        <ul className="divide-y divide-emerald-50">
+        <ul className="divide-y divide-brand-50">
           {items.map((item) => {
             const label = item.description
               ?? (item.method === "pix" ? `Pix ${item.type === "income" ? "de" : "para"} ${item.pixRecipient}` : null)
@@ -105,7 +105,7 @@ function RecurrenceSection({ title, items, lists, empty }: {
                   </>
                 }
                 value={
-                  <span className={item.type === "income" ? "text-emerald-700" : "text-rose-700"}>
+                  <span className={item.type === "income" ? "text-brand-700" : "text-rose-700"}>
                     <Money value={item.amount} prefix={item.type === "income" ? "+ " : "− "} />
                   </span>
                 }

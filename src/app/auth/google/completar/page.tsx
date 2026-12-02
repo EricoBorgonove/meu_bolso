@@ -15,9 +15,9 @@ export default async function CompletarPage() {
       <CompleteGoogleForm email={ticket.email} name={ticket.name} />
       <p className="text-center text-xs text-slate-600">
         Não é você?{" "}
-        <a href="/auth/google" className="font-medium text-emerald-700 hover:underline">Usar outra conta Google</a>
+        <a href="/auth/google" className="font-medium text-brand-700 hover:underline">Usar outra conta Google</a>
         {" · "}
-        <Link href="/auth/login" className="font-medium text-emerald-700 hover:underline">Voltar</Link>
+        <Link href="/auth/login" className="font-medium text-brand-700 hover:underline">Voltar</Link>
       </p>
     </AuthPage>
   );

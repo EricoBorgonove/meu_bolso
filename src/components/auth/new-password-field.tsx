@@ -9,8 +9,8 @@ const levels = [
   { label: "Muito curta", bar: "bg-red-500", text: "text-red-700" },
   { label: "Fraca", bar: "bg-orange-500", text: "text-orange-700" },
   { label: "Razoável", bar: "bg-amber-500", text: "text-amber-700" },
-  { label: "Forte", bar: "bg-emerald-500", text: "text-emerald-700" },
-  { label: "Muito forte", bar: "bg-emerald-600", text: "text-emerald-800" },
+  { label: "Forte", bar: "bg-brand-500", text: "text-brand-700" },
+  { label: "Muito forte", bar: "bg-brand-600", text: "text-brand-800" },
 ];
 
 /**

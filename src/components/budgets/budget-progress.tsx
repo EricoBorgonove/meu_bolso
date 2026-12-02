@@ -9,9 +9,9 @@ export function budgetUsage({ limit, spent }: Pick<Budget, "limit" | "spent">) {
   return { ratio, level, percent: Math.round(ratio * 100) } as const;
 }
 
-const bar = { ok: "bg-emerald-600", warning: "bg-amber-500", over: "bg-rose-500" };
+const bar = { ok: "bg-brand-600", warning: "bg-amber-500", over: "bg-rose-500" };
 const badge = {
-  ok: "bg-emerald-100 text-emerald-800",
+  ok: "bg-brand-100 text-brand-800",
   warning: "bg-amber-100 text-amber-800",
   over: "bg-rose-100 text-rose-800",
 };
@@ -30,7 +30,7 @@ export function BudgetProgress({ budget }: { budget: Budget }) {
         <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold", badge[level])}>{percent}%</span>
       </div>
       <div
-        className="h-2.5 w-full overflow-hidden rounded-full bg-emerald-100/80"
+        className="h-2.5 w-full overflow-hidden rounded-full bg-brand-100/80"
         role="progressbar"
         aria-label={`Orçamento de ${budget.name}`}
         aria-valuemin={0}

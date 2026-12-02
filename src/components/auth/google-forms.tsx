@@ -7,7 +7,7 @@ import { fieldClass, labelClass, primaryButtonClass } from "@/components/ui/styl
 import { submitKeepingFields } from "@/components/ui/use-form-action";
 import { cn } from "@/lib/utils";
 
-const cardClass = "space-y-6 rounded-2xl border border-emerald-100/80 bg-white/95 p-6 shadow-sm backdrop-blur";
+const cardClass = "space-y-6 rounded-2xl border border-brand-100/80 bg-white/95 p-6 shadow-sm backdrop-blur";
 
 function FormMessage({ state }: { state: AuthFormState }) {
   return state?.error ? <p className="text-sm text-red-600" role="alert">{state.error}</p> : null;

@@ -52,14 +52,14 @@ export default async function DashboardPage() {
           title="Saldo (todas as contas)"
           value={data.balance}
           hint="Soma das contas; compras no cartão saem ao pagar a fatura"
-          icon={<Scale className="h-5 w-5 text-emerald-600" aria-hidden />}
+          icon={<Scale className="h-5 w-5 text-brand-600" aria-hidden />}
         />
         <StatCard
           title="Receitas no mês"
           value={data.monthIncome}
           hint={monthLabel}
           tone="income"
-          icon={<ArrowUpRight className="h-5 w-5 text-emerald-600" aria-hidden />}
+          icon={<ArrowUpRight className="h-5 w-5 text-brand-600" aria-hidden />}
         />
         <StatCard
           title="Despesas no mês"
@@ -72,21 +72,21 @@ export default async function DashboardPage() {
           title="Resultado no mês"
           value={data.monthResult}
           hint="Fluxo do mês corrente"
-          icon={<TrendingUp className="h-5 w-5 text-emerald-600" aria-hidden />}
+          icon={<TrendingUp className="h-5 w-5 text-brand-600" aria-hidden />}
         />
       </section>
 
       <section className={cardClass}>
-        <div className="flex items-center justify-between gap-2 border-b border-emerald-50 px-4 py-3">
-          <h2 className="text-base font-semibold text-emerald-950">Saldo por conta</h2>
-          <Link href="/contas" className="text-sm font-medium text-emerald-700 hover:underline">
+        <div className="flex items-center justify-between gap-2 border-b border-brand-50 px-4 py-3">
+          <h2 className="text-base font-semibold text-navy-950">Saldo por conta</h2>
+          <Link href="/contas" className="text-sm font-medium text-brand-700 hover:underline">
             Gerenciar
           </Link>
         </div>
         {accounts.length === 0 ? (
           <EmptyState>Nenhuma conta cadastrada.</EmptyState>
         ) : (
-          <ul className="grid divide-y divide-emerald-50 sm:grid-cols-2 sm:divide-y-0">
+          <ul className="grid divide-y divide-brand-50 sm:grid-cols-2 sm:divide-y-0">
             {accounts.map((account) => (
               <ListRow
                 key={account.id}
@@ -97,7 +97,7 @@ export default async function DashboardPage() {
                 }
                 subtitle={accountTypeLabels[account.type]}
                 value={
-                  <span className={cn(Number(account.balance) < 0 ? "text-rose-700" : "text-emerald-950")}>
+                  <span className={cn(Number(account.balance) < 0 ? "text-rose-700" : "text-navy-950")}>
                     <Money value={account.balance} />
                   </span>
                 }
@@ -124,16 +124,16 @@ export default async function DashboardPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className={cardClass}>
-          <div className="flex items-center justify-between gap-2 border-b border-emerald-50 px-4 py-3">
-            <h2 className="text-base font-semibold text-emerald-950">Faturas atuais</h2>
-            <Link href="/cartoes" className="text-sm font-medium text-emerald-700 hover:underline">
+          <div className="flex items-center justify-between gap-2 border-b border-brand-50 px-4 py-3">
+            <h2 className="text-base font-semibold text-navy-950">Faturas atuais</h2>
+            <Link href="/cartoes" className="text-sm font-medium text-brand-700 hover:underline">
               Cartões
             </Link>
           </div>
           {cards.length === 0 ? (
             <EmptyState>Nenhum cartão cadastrado.</EmptyState>
           ) : (
-            <ul className="divide-y divide-emerald-50">
+            <ul className="divide-y divide-brand-50">
               {cards.map((card) => (
                 <ListRow
                   key={card.id}
@@ -151,16 +151,16 @@ export default async function DashboardPage() {
         </section>
 
         <section className={cardClass}>
-          <div className="flex items-center justify-between gap-2 border-b border-emerald-50 px-4 py-3">
-            <h2 className="text-base font-semibold text-emerald-950">Orçamentos do mês</h2>
-            <Link href="/orcamentos" className="text-sm font-medium text-emerald-700 hover:underline">
+          <div className="flex items-center justify-between gap-2 border-b border-brand-50 px-4 py-3">
+            <h2 className="text-base font-semibold text-navy-950">Orçamentos do mês</h2>
+            <Link href="/orcamentos" className="text-sm font-medium text-brand-700 hover:underline">
               {budgets.length === 0 ? "Criar" : "Ver todos"}
             </Link>
           </div>
           {budgets.length === 0 ? (
             <EmptyState>Defina tetos de gasto por categoria para acompanhar aqui.</EmptyState>
           ) : (
-            <ul className="divide-y divide-emerald-50">
+            <ul className="divide-y divide-brand-50">
               {tightBudgets.map((budget) => (
                 <li key={budget.id} className="px-4 py-3">
                   <BudgetProgress budget={budget} />

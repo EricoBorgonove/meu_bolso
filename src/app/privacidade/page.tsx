@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Política de privacidade" };
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
-      <h2 className="text-lg font-semibold text-emerald-950">{title}</h2>
+      <h2 className="text-lg font-semibold text-navy-950">{title}</h2>
       <div className="space-y-2 text-sm leading-relaxed text-slate-700">{children}</div>
     </section>
   );
@@ -16,11 +16,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /** Política de privacidade: descreve o que o app coleta e faz com os dados, conforme a LGPD. */
 export default function PrivacidadePage() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-emerald-50 via-white to-slate-50 px-4 py-10">
-      <article className="mx-auto max-w-2xl space-y-6 rounded-2xl border border-emerald-100/80 bg-white/95 p-6 shadow-sm sm:p-8">
+    <div className="min-h-screen bg-gradient-to-b from-brand-50 via-white to-slate-50 px-4 py-10">
+      <article className="mx-auto max-w-2xl space-y-6 rounded-2xl border border-brand-100/80 bg-white/95 p-6 shadow-sm sm:p-8">
         <header className="space-y-1">
-          <Link href="/" className="text-sm font-semibold text-emerald-700">Meu Bolso</Link>
-          <h1 className="text-2xl font-bold tracking-tight text-emerald-950">Política de privacidade</h1>
+          <Link href="/" className="text-sm font-semibold text-brand-700">Meu Bolso</Link>
+          <h1 className="text-2xl font-bold tracking-tight text-navy-950">Política de privacidade</h1>
           <p className="text-sm text-slate-500">Atualizada em 2 de dezembro de 2026.</p>
         </header>
 
@@ -85,8 +85,8 @@ export default function PrivacidadePage() {
           </p>
         </Section>
 
-        <p className="border-t border-emerald-50 pt-4 text-sm">
-          <Link href="/auth/register" className="font-medium text-emerald-700 hover:underline">Voltar ao cadastro</Link>
+        <p className="border-t border-brand-50 pt-4 text-sm">
+          <Link href="/auth/register" className="font-medium text-brand-700 hover:underline">Voltar ao cadastro</Link>
         </p>
       </article>
     </div>

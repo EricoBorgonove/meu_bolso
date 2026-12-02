@@ -35,11 +35,11 @@ export default async function CartoesPage() {
           {cards.map((card) => (
             <article key={card.id} className={`${cardClass} space-y-4 p-4 sm:p-5`}>
               <header className="flex items-start gap-3">
-                <span className="rounded-xl bg-emerald-50 p-2 text-emerald-700" aria-hidden>
+                <span className="rounded-xl bg-brand-50 p-2 text-brand-700" aria-hidden>
                   <CardIcon className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="truncate font-semibold text-emerald-950">
+                  <h2 className="truncate font-semibold text-navy-950">
                     <Link href={`/cartoes/${card.id}`} className="hover:underline">{card.name}</Link>
                   </h2>
                   <p className="text-xs text-slate-500">Fecha dia {card.closingDay} · vence dia {card.dueDay}</p>
@@ -56,7 +56,7 @@ export default async function CartoesPage() {
               </header>
               <Link
                 href={`/cartoes/${card.id}`}
-                className="flex items-center justify-between gap-3 rounded-xl bg-emerald-50/60 px-3 py-2.5 hover:bg-emerald-50"
+                className="flex items-center justify-between gap-3 rounded-xl bg-brand-50/60 px-3 py-2.5 hover:bg-brand-50"
               >
                 <span className="text-sm text-slate-600">
                   Em aberto na fatura atual
@@ -64,7 +64,7 @@ export default async function CartoesPage() {
                     vence {formatDatePt(dueDateIn(card.currentInvoice, card.dueDay))}
                   </span>
                 </span>
-                <span className="text-lg font-semibold tabular-nums text-emerald-950">
+                <span className="text-lg font-semibold tabular-nums text-navy-950">
                   <Money value={card.currentInvoiceTotal} />
                 </span>
               </Link>

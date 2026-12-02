@@ -92,7 +92,7 @@ function TransactionForm({
     <form onSubmit={formAction} className="space-y-4 px-5 py-4">
       {editing ? <input type="hidden" name="id" value={editing.id} /> : null}
       {recurrence ? (
-        <p className="rounded-xl bg-emerald-50/70 px-3 py-2 text-sm text-slate-600">
+        <p className="rounded-xl bg-brand-50/70 px-3 py-2 text-sm text-slate-600">
           {recurrence.type === "income" ? "Receita" : "Despesa"} · {frequencyLabels[recurrence.frequency].toLowerCase()}
           {" "}desde {formatDatePt(recurrence.startDate)}. As mudanças valem para as próximas datas.
         </p>
@@ -103,11 +103,11 @@ function TransactionForm({
           <label
             key={value}
             className={cn(
-              "cursor-pointer rounded-xl border px-3 py-2.5 text-center text-sm font-semibold transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-emerald-500/30",
+              "cursor-pointer rounded-xl border px-3 py-2.5 text-center text-sm font-semibold transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500/30",
               type !== value
-                ? "border-emerald-100 bg-white text-slate-600 hover:bg-emerald-50"
+                ? "border-brand-100 bg-white text-slate-600 hover:bg-brand-50"
                 : value === "income"
-                  ? "border-emerald-600 bg-emerald-600 text-white"
+                  ? "border-brand-600 bg-brand-600 text-white"
                   : "border-rose-600 bg-rose-600 text-white",
             )}
           >
@@ -216,7 +216,7 @@ function TransactionForm({
             value="pix"
             checked={pix}
             onChange={(event) => setPix(event.target.checked)}
-            className="h-4 w-4 accent-emerald-600"
+            className="h-4 w-4 accent-brand-600"
           />
           {type === "income" ? "Recebido via Pix" : "Pago via Pix"}
         </label>

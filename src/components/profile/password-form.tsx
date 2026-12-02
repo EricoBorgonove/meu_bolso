@@ -42,7 +42,7 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
       </div>
       <FormError state={state} />
       {state && "ok" in state ? (
-        <p className="text-sm text-emerald-700" role="status">
+        <p className="text-sm text-brand-700" role="status">
           {hasPassword ? "Senha alterada." : "Senha definida."} Os outros aparelhos foram desconectados.
         </p>
       ) : null}

@@ -14,7 +14,7 @@ export function RegisterForm() {
   return (
     <form
       onSubmit={submitKeepingFields(formAction)}
-      className="space-y-6 rounded-2xl border border-emerald-100/80 bg-white/95 p-6 shadow-sm backdrop-blur"
+      className="space-y-6 rounded-2xl border border-brand-100/80 bg-white/95 p-6 shadow-sm backdrop-blur"
     >
       <PersonFields />
 
@@ -47,13 +47,13 @@ export function RegisterForm() {
       <button
         type="submit"
         disabled={pending}
-        className="flex w-full items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-70"
+        className="flex w-full items-center justify-center rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-70"
       >
         {pending ? "Criando conta…" : "Criar conta"}
       </button>
       <p className="text-center text-xs text-slate-600">
         Já tem conta?{" "}
-        <Link href="/auth/login" className="font-medium text-emerald-700 hover:underline">
+        <Link href="/auth/login" className="font-medium text-brand-700 hover:underline">
           Entrar
         </Link>
       </p>
