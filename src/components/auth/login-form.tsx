@@ -30,9 +30,14 @@ export function LoginForm() {
         />
       </div>
       <div className="space-y-1">
-        <label htmlFor="password" className="text-sm font-medium text-slate-700">
-          Senha
-        </label>
+        <div className="flex items-baseline justify-between gap-2">
+          <label htmlFor="password" className="text-sm font-medium text-slate-700">
+            Senha
+          </label>
+          <Link href="/esqueci-senha" className="text-xs font-medium text-brand-700 hover:underline">
+            Esqueci minha senha
+          </Link>
+        </div>
         <input
           id="password"
           name="password"
