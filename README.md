@@ -141,7 +141,7 @@ Segurança do administrador:
 Para criar ou trocar o administrador:
 
 1. No Dokploy, abra o terminal do contêiner `api` (ou, no seu computador, rode `npm run build` em `backend/`).
-2. Execute `node dist/admin-setup.js admin@seu-dominio.com`. O script pede a senha sem mostrá-la, com no mínimo 14 caracteres e as mesmas regras das senhas de usuário (inclusive não conter o e-mail).
+2. Execute `cd /app && node dist/admin-setup.js admin@seu-dominio.com` (no seu computador, só `node dist/admin-setup.js ...` dentro de `backend/`). O script pede a senha sem mostrá-la, com no mínimo 14 caracteres e as mesmas regras das senhas de usuário (inclusive não conter o e-mail).
 3. No aplicativo autenticador, adicione uma conta com a chave que o script mostra e digite o código que aparecer, para o script conferir.
 4. Copie as três linhas `ADMIN_*` impressas para a aba **Environment** e faça o deploy. Nada fica gravado em disco.
 
