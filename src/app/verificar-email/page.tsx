@@ -10,15 +10,35 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Confirmar e-mail" };
 
-type Result = { ok: true; already: boolean } | { ok: false; error: string };
+type Kind = "verify_email" | "change_email" | "verify_secondary";
+type Result = { ok: true; already: boolean; kind: Kind; email?: string } | { ok: false; error: string };
+
+/** Título e texto do sucesso, conforme o tipo de link. */
+function success({ already, kind, email }: { already: boolean; kind: Kind; email?: string }) {
+  if (kind === "change_email") {
+    return already
+      ? { title: "Este e-mail já está na sua conta", text: "A troca de e-mail já tinha sido concluída." }
+      : { title: "E-mail trocado!", text: `Agora você entra com ${email}. O endereço antigo recebeu um aviso.` };
+  }
+  if (kind === "verify_secondary") {
+    return already
+      ? { title: "Este e-mail secundário já estava confirmado", text: "Ele já pode receber o link de redefinição de senha." }
+      : { title: "E-mail secundário confirmado!", text: `Se você esquecer a senha, pode pedir o link também em ${email}.` };
+  }
+  return already
+    ? { title: "Seu e-mail já estava confirmado", text: "Tudo certo com a sua conta do Meu Bolso." }
+    : { title: "E-mail confirmado!", text: "Tudo certo com a sua conta do Meu Bolso." };
+}
 
 /** Confere o link com a API. Ela aceita o mesmo link de novo quando o e-mail já foi confirmado. */
 async function verify(token: string): Promise<Result> {
   if (!token) return { ok: false, error: "Este link é inválido ou já foi usado." };
   try {
     const response = await apiRequest("/v1/auth/email/verify", { token });
-    const body = await response.json().catch(() => ({})) as { status?: string; error?: string };
-    if (response.ok) return { ok: true, already: body.status === "already" };
+    const body = await response.json().catch(() => ({})) as { status?: string; kind?: Kind; email?: string; error?: string };
+    if (response.ok) {
+      return { ok: true, already: body.status === "already", kind: body.kind ?? "verify_email", email: body.email };
+    }
     return { ok: false, error: body.error ?? "Não foi possível confirmar o e-mail." };
   } catch (error) {
     if (error instanceof ApiUnavailable) return { ok: false, error: error.message };
@@ -40,10 +60,8 @@ export default async function VerificarEmailPage({ searchParams }: {
         {result.ok ? (
           <>
             <CircleCheck className="mx-auto h-10 w-10 text-brand-600" aria-hidden />
-            <h1 className="text-lg font-semibold text-navy-950">
-              {result.already ? "Seu e-mail já estava confirmado" : "E-mail confirmado!"}
-            </h1>
-            <p className="text-sm text-slate-600">Tudo certo com a sua conta do Meu Bolso.</p>
+            <h1 className="text-lg font-semibold text-navy-950">{success(result).title}</h1>
+            <p className="break-words text-sm text-slate-600">{success(result).text}</p>
           </>
         ) : (
           <>
@@ -51,7 +69,13 @@ export default async function VerificarEmailPage({ searchParams }: {
             <h1 className="text-lg font-semibold text-navy-950">Não foi possível confirmar</h1>
             <p className="text-sm text-slate-600" role="alert">{result.error}</p>
             {loggedIn ? (
-              <ResendVerification className="justify-center" />
+              <>
+                <ResendVerification className="justify-center" />
+                <p className="text-xs text-slate-500">
+                  Era a troca de e-mail ou o e-mail secundário? Peça um novo link em{" "}
+                  <Link href="/perfil" className="font-medium text-brand-700 hover:underline">Meu perfil</Link>.
+                </p>
+              </>
             ) : (
               <p className="text-sm text-slate-600">Entre na sua conta para pedir um novo link de verificação.</p>
             )}

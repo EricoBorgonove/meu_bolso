@@ -43,3 +43,27 @@ export async function resetPasswordAction(_prev: FormState, formData: FormData):
   }
   redirect("/auth/login?senha=redefinida");
 }
+
+/** Pede a troca do e-mail principal; o link vai para o novo endereço. */
+export async function changeEmailAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  return mutate("/v1/auth/email/change", "POST", {
+    email: field(formData, "email"),
+    password: formData.has("password") ? field(formData, "password") : null,
+  });
+}
+
+export async function cancelEmailChangeAction(): Promise<FormState> {
+  return mutate("/v1/auth/email/change", "DELETE");
+}
+
+/** Define ou troca o e-mail secundário; ele fica pendente até a confirmação pelo link. */
+export async function setSecondaryEmailAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  return mutate("/v1/auth/email/secondary", "POST", {
+    email: field(formData, "email"),
+    password: formData.has("password") ? field(formData, "password") : null,
+  });
+}
+
+export async function removeSecondaryEmailAction(): Promise<FormState> {
+  return mutate("/v1/auth/email/secondary", "DELETE");
+}

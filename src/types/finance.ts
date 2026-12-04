@@ -184,6 +184,11 @@ export interface UserProfile {
   googleLinked: boolean;
   /** Falso até a pessoa abrir o link de confirmação enviado por e-mail. */
   emailVerified: boolean;
+  /** E-mail secundário, usado só para recuperar a senha; pendente até ser confirmado. */
+  secondaryEmail: string | null;
+  secondaryEmailVerified: boolean;
+  /** Novo e-mail aguardando a confirmação pelo link, se houver troca pendente. */
+  pendingEmail: string | null;
 }
 
 /** Sessão aberta em algum aparelho. */

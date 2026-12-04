@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui/page-header";
 import { DeleteAccountForm } from "@/components/profile/delete-account-form";
+import { EmailSection } from "@/components/profile/email-section";
 import { GoogleSection } from "@/components/profile/google-section";
 import { PasswordForm } from "@/components/profile/password-form";
 import { ProfileForm } from "@/components/profile/profile-form";
@@ -30,6 +31,11 @@ export default async function PerfilPage() {
           Conta criada em {since}.
         </p>
         <ProfileForm user={user} />
+      </section>
+
+      <section className={`${cardClass} p-5 sm:p-6`} aria-labelledby="perfil-email">
+        <h2 id="perfil-email" className="mb-4 text-lg font-semibold text-navy-950">E-mail</h2>
+        <EmailSection user={user} />
       </section>
 
       <section className={`${cardClass} p-5 sm:p-6`} aria-labelledby="perfil-senha">
