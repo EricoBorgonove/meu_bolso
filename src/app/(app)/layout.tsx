@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { EmailBanner } from "@/components/auth/email-banner";
 import { AppShell } from "@/components/layout/app-shell";
 import { PrivacyProvider } from "@/components/privacy/privacy-provider";
 import { getPrivateData } from "@/lib/api";
@@ -14,7 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <PrivacyProvider initialHidden={cookieStore.get(hideValuesCookie)?.value === "1"}>
-      <AppShell user={user}>{children}</AppShell>
+      <AppShell user={user} notice={user.emailVerified ? null : <EmailBanner email={user.email} />}>{children}</AppShell>
     </PrivacyProvider>
   );
 }

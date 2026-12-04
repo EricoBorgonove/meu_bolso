@@ -19,8 +19,10 @@ import { cn } from "@/lib/utils";
  *   sobreposta, fora do fluxo da página; fechada, fica invisível e fora da navegação por teclado.
  * - Desktop (≥ lg): menu lateral fixo ao lado do conteúdo.
  */
-export function AppShell({ user, children }: {
+export function AppShell({ user, notice, children }: {
   user: { email: string; name: string };
+  /** Aviso fixo acima do conteúdo, como o de e-mail não confirmado. */
+  notice?: ReactNode;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -126,6 +128,7 @@ export function AppShell({ user, children }: {
       </aside>
 
       <main className="min-w-0 flex-1">
+        {notice}
         <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">{children}</div>
       </main>
     </div>

@@ -182,6 +182,8 @@ export interface UserProfile {
   /** Contas criadas pelo Google começam sem senha. */
   hasPassword: boolean;
   googleLinked: boolean;
+  /** Falso até a pessoa abrir o link de confirmação enviado por e-mail. */
+  emailVerified: boolean;
 }
 
 /** Sessão aberta em algum aparelho. */
