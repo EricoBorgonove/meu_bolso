@@ -74,6 +74,7 @@ test("cadastro completo: CPF único, idade mínima, celular, cidade, UF e aceite
       userId: undefined, email, name: "Maria da Silva", cpf, birthDate: yearsAgo(18),
       phone: "92991234567", city: "São Paulo", state: "SP", createdAt: undefined, termsAcceptedAt: undefined,
       hasPassword: true, googleLinked: false, emailVerified: false,
+      secondaryEmail: null, secondaryEmailVerified: false, pendingEmail: null,
     });
     assert.ok(!Number.isNaN(Date.parse(me.createdAt)));
     assert.ok(!Number.isNaN(Date.parse(me.termsAcceptedAt)));

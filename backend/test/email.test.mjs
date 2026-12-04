@@ -81,7 +81,8 @@ async function fakeSmtp(port) {
 
 /** Desfaz o quoted-printable e o base64 das partes, para achar o link no texto. */
 function decode(raw) {
-  const quoted = raw.replace(/=\r\n/g, "").replace(/=([0-9A-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+  const bytes = raw.replace(/=\r\n/g, "").replace(/=([0-9A-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+  const quoted = Buffer.from(bytes, "latin1").toString("utf8");
   const base64 = [...raw.matchAll(/\r\n\r\n([A-Za-z0-9+/=\r\n]{40,})/g)]
     .map(([, block]) => Buffer.from(block.replace(/\r\n/g, ""), "base64").toString("utf8"));
   return [quoted, ...base64].join("\n");
@@ -140,9 +141,9 @@ test("e-mail: verificação, recuperação de senha, uso único, expiração e l
     // Link válido confirma; usar de novo responde que já estava confirmado.
     await json(await request("auth/email/resend", { cookie, body: {} }), 204);
     const third = tokenIn(await smtp.next(email, 2), "/verificar-email");
-    assert.deepEqual(await json(await verify(third), 200), { status: "verified" });
+    assert.deepEqual(await json(await verify(third), 200), { status: "verified", kind: "verify_email" });
     assert.equal((await profile(cookie)).emailVerified, true);
-    assert.deepEqual(await json(await verify(third), 200), { status: "already" });
+    assert.deepEqual(await json(await verify(third), 200), { status: "already", kind: "verify_email" });
     assert.match((await json(await request("auth/email/resend", { cookie, body: {} }), 400)).error, /já está confirmado/);
     assert.equal((await request("auth/email/resend", { body: {} })).status, 401);
 
@@ -249,6 +250,139 @@ test("e-mail: limites de envio por e-mail e por IP, e de uso de links por IP", a
     assert.equal((await guess()).status, 429);
     assert.equal((await request("auth/email/verify", { body: { token: "a".repeat(43) }, from: guesser })).status, 429);
   } finally {
+    await t.cleanup();
+  }
+});
+
+test("e-mail: troca do e-mail principal e e-mail secundário para recuperar a senha", async (context) => {
+  const port = Number(process.env.TEST_SMTP_PORT ?? 0);
+  if (!port) {
+    context.skip("Defina TEST_SMTP_PORT.");
+    return;
+  }
+  const t = setup();
+  const { db, request, json } = t;
+  const smtp = await fakeSmtp(port);
+  const ip = (name) => t.email(`i${name}`);
+  const profile = async (cookie) => json(await request("auth/me", { cookie }), 200);
+  const verify = (token, from = ip("troca")) => request("auth/email/verify", { body: { token }, from });
+  const errorOf = async (response, status) => (await json(response, status)).error;
+
+  try {
+    const { email, cookie } = await t.register("troca");
+    const { email: other, cookie: otherCookie } = await t.register("troca-outra");
+    const change = (body, who = cookie) => request("auth/email/change", { cookie: who, body });
+    const fresh = t.email("troca-nova");
+    t.track(fresh);
+
+    // Pede a senha atual, recusa o mesmo e-mail e o de outra conta.
+    assert.equal((await change({ email: fresh })).status, 400);
+    assert.match(await errorOf(await change({ email: fresh, password: "errada-mas-longa" }), 400), /incorreta/);
+    assert.match(await errorOf(await change({ email, password }), 400), /já é o e-mail/);
+    assert.match(await errorOf(await change({ email: other, password }), 409), /outra conta/);
+    assert.equal((await request("auth/email/change", { body: { email: fresh, password } })).status, 401);
+
+    // O link vai para o novo endereço; até ser aberto, nada muda. Cancelar invalida o link.
+    await json(await change({ email: fresh, password }), 204);
+    const cancelled = tokenIn(await smtp.next(fresh), "/verificar-email");
+    assert.equal((await profile(cookie)).pendingEmail, fresh);
+    assert.equal((await profile(cookie)).email, email);
+    await json(await request("auth/email/change", { cookie, method: "DELETE" }), 204);
+    assert.equal((await profile(cookie)).pendingEmail, null);
+    assert.equal((await verify(cancelled)).status, 400);
+
+    await json(await change({ email: fresh, password }), 204);
+    const confirmation = await smtp.next(fresh, 1);
+    assert.match(confirmation.raw, /Subject: Confirme o novo e-mail/);
+    const link = tokenIn(confirmation, "/verificar-email");
+    const { rows: [stored] } = await db.query(
+      "SELECT round(extract(epoch FROM expires_at - created_at) / 60)::int AS minutes FROM auth_tokens WHERE token_hash = $1",
+      [sha256(link)],
+    );
+    assert.equal(stored.minutes, 60);
+    assert.deepEqual(await json(await verify(link), 200), { status: "changed", email: fresh, kind: "change_email" });
+    const changed = await profile(cookie);
+    assert.equal(changed.email, fresh);
+    assert.equal(changed.emailVerified, true);
+    assert.equal(changed.pendingEmail, null);
+    assert.match((await smtp.next(email, 1)).raw, /foi trocado/, "o endereço antigo recebe o aviso");
+    assert.deepEqual(await json(await verify(link), 200), { status: "already", kind: "change_email" });
+    assert.equal((await request("auth/login", { body: { email, password } })).status, 401);
+    await json(await request("auth/login", { body: { email: fresh, password } }), 200);
+
+    // Link de troca vencido.
+    const late = t.email("troca-tarde");
+    await json(await change({ email: late, password }), 204);
+    const lateLink = tokenIn(await smtp.next(late), "/verificar-email");
+    await db.query("UPDATE auth_tokens SET expires_at = now() - interval '1 minute' WHERE token_hash = $1", [sha256(lateLink)]);
+    assert.equal((await verify(lateLink)).status, 410);
+
+    // E-mail secundário: diferente do principal e de outras contas; pendente até o link.
+    const secondary = (body, who = cookie) => request("auth/email/secondary", { cookie: who, body });
+    const backup = t.email("reserva");
+    assert.match(await errorOf(await secondary({ email: fresh, password }), 400), /diferente do principal/);
+    assert.match(await errorOf(await secondary({ email: other, password }), 409), /outra conta/);
+    assert.equal((await secondary({ email: backup })).status, 400);
+    await json(await secondary({ email: backup, password }), 204);
+    const backupMail = await smtp.next(backup);
+    assert.match(backupMail.raw, /Confirmar e-mail secundário/);
+    let current = await profile(cookie);
+    assert.equal(current.secondaryEmail, backup);
+    assert.equal(current.secondaryEmailVerified, false);
+
+    // Pendente, o secundário não recebe link de redefinição.
+    const forgot = (address) => request("auth/password/forgot", { body: { email: address }, from: ip("esq") });
+    await json(await forgot(backup), 200);
+    const { rows: [pending] } = await db.query(
+      "SELECT count(*)::int AS n FROM auth_tokens t JOIN app_users u ON u.id = t.user_id WHERE u.email = $1 AND t.type = 'reset_password'",
+      [fresh],
+    );
+    assert.equal(pending.n, 0);
+
+    assert.deepEqual(
+      await json(await verify(tokenIn(backupMail, "/verificar-email")), 200),
+      { status: "secondary", email: backup, kind: "verify_secondary" },
+    );
+    current = await profile(cookie);
+    assert.equal(current.secondaryEmailVerified, true);
+    assert.match(await errorOf(await secondary({ email: backup, password }), 400), /já está confirmado/);
+
+    // Outra conta pode deixar o mesmo endereço pendente, mas não confirmá-lo.
+    await json(await secondary({ email: backup, password }, otherCookie), 204);
+    const stolen = tokenIn(await smtp.next(backup, 1), "/verificar-email");
+    assert.match(await errorOf(await verify(stolen), 409), /outra conta/);
+
+    // Confirmado, o secundário recebe o link de redefinição e a senha nova vale para a conta.
+    await json(await forgot(backup), 200);
+    const reset = tokenIn(await smtp.next(backup, 2), "/redefinir-senha");
+    const from = ip("redef");
+    assert.deepEqual(await json(await request("auth/password/reset/check", { body: { token: reset }, from }), 200), { email: fresh });
+    const newPassword = "senha nova vinda do secundario";
+    await json(await request("auth/password/reset", { body: { token: reset, password: newPassword }, from }), 204);
+    await json(await request("auth/login", { body: { email: fresh, password: newPassword } }), 200);
+    assert.equal((await request("auth/login", { body: { email: backup, password: newPassword } })).status, 401, "o login é só pelo principal");
+
+    // Redefinir pelo secundário não confirma o principal de quem ainda não confirmou.
+    const { rows: [otherBefore] } = await db.query("SELECT email_verified_at FROM app_users WHERE email = $1", [other]);
+    assert.equal(otherBefore.email_verified_at, null);
+    const otherBackup = t.email("reserva-outra");
+    await json(await secondary({ email: otherBackup, password }, otherCookie), 204);
+    await json(await verify(tokenIn(await smtp.next(otherBackup), "/verificar-email"), ip("v2")), 200);
+    await json(await request("auth/password/forgot", { body: { email: otherBackup }, from: ip("esq2") }), 200);
+    const otherReset = tokenIn(await smtp.next(otherBackup, 1), "/redefinir-senha");
+    await json(await request("auth/password/reset", { body: { token: otherReset, password: newPassword }, from: ip("r2") }), 204);
+    const { rows: [otherAfter] } = await db.query("SELECT email_verified_at FROM app_users WHERE email = $1", [other]);
+    assert.equal(otherAfter.email_verified_at, null);
+
+    // Remover o secundário.
+    const login = await request("auth/login", { body: { email: fresh, password: newPassword } });
+    const session = login.headers.get("set-cookie").split(";")[0];
+    await json(await request("auth/email/secondary", { cookie: session, method: "DELETE" }), 204);
+    current = await profile(session);
+    assert.equal(current.secondaryEmail, null);
+    assert.equal(current.secondaryEmailVerified, false);
+  } finally {
+    await smtp.close();
     await t.cleanup();
   }
 });

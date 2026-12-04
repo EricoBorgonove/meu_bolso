@@ -138,6 +138,51 @@ export function createMailer(config: MailConfig) {
       });
     },
 
+    /** Link para o novo e-mail; a troca só vale depois que ele for aberto. */
+    sendEmailChangeConfirmation(to: string, name: string, token: string) {
+      send({
+        kind: "confirmação de troca de e-mail",
+        to,
+        subject: "Confirme o novo e-mail da sua conta do Meu Bolso",
+        paragraphs: [
+          greeting(name),
+          "Recebemos um pedido para usar este endereço como o e-mail da sua conta no Meu Bolso. A troca só vale depois que você confirmar.",
+        ],
+        action: { label: "Confirmar novo e-mail", url: link("/verificar-email", token) },
+        footer: "O link vale por 1 hora. Se você não pediu, ignore este e-mail: nada muda.",
+      });
+    },
+
+    /** Aviso ao endereço antigo depois da troca. */
+    sendEmailChangedNotice(to: string, name: string, newEmail: string) {
+      send({
+        kind: "aviso de e-mail trocado",
+        to,
+        subject: "O e-mail da sua conta do Meu Bolso foi trocado",
+        paragraphs: [
+          greeting(name),
+          `O e-mail da sua conta no Meu Bolso agora é ${newEmail}. Este endereço não recebe mais os avisos da conta.`,
+          "Se não foi você, entre em contato com quem administra o Meu Bolso o quanto antes.",
+        ],
+        footer: "Você recebeu este aviso porque este era o e-mail da conta.",
+      });
+    },
+
+    /** Link para confirmar o e-mail secundário, usado para recuperar a senha. */
+    sendSecondaryVerification(to: string, name: string, token: string) {
+      send({
+        kind: "confirmação de e-mail secundário",
+        to,
+        subject: "Confirme seu e-mail secundário no Meu Bolso",
+        paragraphs: [
+          greeting(name),
+          "Este endereço foi cadastrado como e-mail secundário de uma conta no Meu Bolso. Depois de confirmado, ele pode receber o link para redefinir a senha.",
+        ],
+        action: { label: "Confirmar e-mail secundário", url: link("/verificar-email", token) },
+        footer: "O link vale por 24 horas. Se você não reconhece este pedido, ignore este e-mail.",
+      });
+    },
+
     /** Conta criada pelo Google e sem senha: não há senha para redefinir. */
     sendGoogleAccountNotice(to: string, name: string) {
       send({

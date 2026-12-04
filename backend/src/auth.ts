@@ -294,8 +294,13 @@ export function createAuth(pool: Pool, secret: string, hooks: { onRegistered?: (
         SELECT id AS "userId", email, name, cpf, to_char(birth_date, 'YYYY-MM-DD') AS "birthDate",
                phone, city, state, terms_accepted_at AS "termsAcceptedAt", created_at AS "createdAt",
                password_hash IS NOT NULL AS "hasPassword", google_sub IS NOT NULL AS "googleLinked",
-               email_verified_at IS NOT NULL AS "emailVerified"
-        FROM app_users WHERE id = $1
+               email_verified_at IS NOT NULL AS "emailVerified",
+               secondary_email AS "secondaryEmail",
+               secondary_email_verified_at IS NOT NULL AS "secondaryEmailVerified",
+               (SELECT t.email FROM auth_tokens t
+                WHERE t.user_id = u.id AND t.type = 'change_email' AND t.used_at IS NULL AND t.expires_at > now()
+                ORDER BY t.created_at DESC LIMIT 1) AS "pendingEmail"
+        FROM app_users u WHERE id = $1
       `, [userId]);
       if (!user) notFound("Conta não encontrada.");
       return user;
@@ -313,7 +318,7 @@ export function createAuth(pool: Pool, secret: string, hooks: { onRegistered?: (
     getSession,
 
     /** Partes usadas pelo login com Google (google.ts). */
-    internals: { key, throttle, blocked, setSession, confirmPassword, clientIp },
+    internals: { key, throttle, blocked, setSession, confirmPassword, hasPassword, clientIp },
 
     /** Sessões abertas, a atual primeiro. */
     async listSessions({ userId, sessionId }: Session) {

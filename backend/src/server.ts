@@ -27,8 +27,10 @@ new Intl.DateTimeFormat("pt-BR", { timeZone });
 
 const pool = createPool();
 pool.on("error", (error) => console.error("Conexão ociosa do PostgreSQL:", error.name));
-const emailAuth = createEmailAuth(pool, createMailer(mailConfig()));
-const auth = createAuth(pool, process.env.SESSION_SECRET ?? "", { onRegistered: emailAuth.sendVerification });
+const auth = createAuth(pool, process.env.SESSION_SECRET ?? "", {
+  onRegistered: (userId) => emailAuth.sendVerification(userId),
+});
+const emailAuth = createEmailAuth(pool, createMailer(mailConfig()), auth);
 const google = createGoogleAuth(pool, auth, today, googleConfig());
 const finance = createFinanceQueries(pool, timeZone);
 const accounts = createAccounts(pool);
@@ -116,6 +118,10 @@ app.delete("/v1/auth/me", auth.deleteAccount);
 app.delete("/v1/auth/google", authenticated((session) => google.unlink(session), 204));
 app.post("/v1/auth/password", authenticated((session, request) => auth.changePassword(session, request), 204));
 app.post("/v1/auth/email/resend", authenticated((session, request) => emailAuth.resend(session, request), 204));
+app.post("/v1/auth/email/change", authenticated((session, request) => emailAuth.requestChange(session, request), 204));
+app.delete("/v1/auth/email/change", authenticated((session) => emailAuth.cancelChange(session), 204));
+app.post("/v1/auth/email/secondary", authenticated((session, request) => emailAuth.setSecondary(session, request), 204));
+app.delete("/v1/auth/email/secondary", authenticated((session) => emailAuth.removeSecondary(session), 204));
 app.get("/v1/auth/sessions", authenticated((session) => auth.listSessions(session)));
 app.delete("/v1/auth/sessions", authenticated((session, request) => (
   request.query.scope === "others"
