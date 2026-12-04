@@ -3,6 +3,8 @@ import { cookies, headers as requestHeaders } from "next/headers";
 import { redirect } from "next/navigation";
 
 export const sessionCookieName = "mb_session";
+/** Sessão do administrador, separada da dos usuários. */
+export const adminCookieName = "mb_admin";
 
 export class ApiUnavailable extends Error {
   constructor() {
@@ -27,9 +29,13 @@ export async function apiRequest(
 ) {
   const url = process.env.INTERNAL_API_URL;
   if (!url) throw new ApiUnavailable();
-  const token = (await cookies()).get(sessionCookieName)?.value;
+  const store = await cookies();
   const headers = new Headers({ accept: "application/json" });
-  if (token && /^[\w.-]+$/.test(token)) headers.set("cookie", `${sessionCookieName}=${token}`);
+  const forwarded = [sessionCookieName, adminCookieName]
+    .map((name) => [name, store.get(name)?.value] as const)
+    .filter(([, value]) => value && /^[\w.-]+$/.test(value))
+    .map(([name, value]) => `${name}=${value}`);
+  if (forwarded.length) headers.set("cookie", forwarded.join("; "));
   if (body) headers.set("content-type", "application/json");
   const ip = await clientIp();
   if (ip) headers.set("x-client-ip", ip);
@@ -68,15 +74,16 @@ export async function findPrivateData<T>(path: string): Promise<T | null> {
   return response.json() as Promise<T>;
 }
 
-export async function forwardSessionCookie(response: Response) {
-  const cookie = response.headers.getSetCookie().find((value) => value.startsWith(`${sessionCookieName}=`));
-  const token = cookie?.match(/^mb_session=([\w.-]*);/)?.[1];
+/** Copia para o navegador o cookie de sessão que a API definiu (o do usuário ou o do administrador). */
+export async function forwardSessionCookie(response: Response, name = sessionCookieName) {
+  const cookie = response.headers.getSetCookie().find((value) => value.startsWith(`${name}=`));
+  const token = cookie?.match(/^[\w]+=([\w.-]*);/)?.[1];
   const maxAge = cookie?.match(/;\s*Max-Age=(\d+)(?:;|$)/i)?.[1];
   if (token === undefined || maxAge === undefined) throw new ApiUnavailable();
-  (await cookies()).set(sessionCookieName, token, {
+  (await cookies()).set(name, token, {
     maxAge: Number(maxAge),
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: name === adminCookieName ? "strict" : "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
   });

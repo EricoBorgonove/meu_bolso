@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { apiRequest, forwardSessionCookie } from "@/lib/api";
+import { setAdminTicket } from "@/lib/admin";
 import { clearCookie, googleTicketCookieName, readTicket } from "@/lib/google";
 
 export type AuthFormState = { error: string } | null;
@@ -54,8 +55,26 @@ export async function linkGoogleAction(_prev: AuthFormState, formData: FormData)
   );
 }
 
-export async function loginAction(_prev: AuthFormState, formData: FormData) {
-  return authenticate("/v1/auth/login", formData);
+/**
+ * Login pela tela inicial. Para o e-mail do administrador, a API não abre sessão: devolve uma ficha
+ * de 5 minutos, guardada num cookie, e o login continua na etapa do código do autenticador.
+ */
+export async function loginAction(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  let adminTicket: string | null = null;
+  try {
+    const response = await apiRequest("/v1/auth/login", authFields(formData));
+    const body = await response.json().catch(() => ({})) as { error?: string; admin?: boolean; ticket?: unknown };
+    if (!response.ok) return { error: body.error ?? "Não foi possível autenticar." };
+    if (body.admin && typeof body.ticket === "string") adminTicket = body.ticket;
+    else await forwardSessionCookie(response);
+  } catch {
+    return { error: "Serviço temporariamente indisponível. Tente novamente." };
+  }
+  if (adminTicket) {
+    await setAdminTicket(adminTicket);
+    redirect("/admin/entrar");
+  }
+  redirect("/dashboard");
 }
 
 export async function registerAction(_prev: AuthFormState, formData: FormData) {
