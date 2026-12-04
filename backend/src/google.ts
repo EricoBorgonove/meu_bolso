@@ -45,7 +45,7 @@ type TicketPurpose = "register" | "link";
 const random = (bytes = 32) => randomBytes(bytes).toString("base64url");
 
 export function createGoogleAuth(pool: Pool, auth: Auth, today: () => string, config: GoogleConfig | null) {
-  const { key, throttle, blocked, setSession, confirmPassword, clientIp } = auth.internals;
+  const { key, throttle, blocked, setSession, confirmPassword, clientIp, isReserved } = auth.internals;
   const jwks = config ? createRemoteJWKSet(new URL(config.jwksUrl)) : null;
 
   function enabled(): GoogleConfig {
@@ -173,6 +173,7 @@ export function createGoogleAuth(pool: Pool, auth: Auth, today: () => string, co
         "SELECT password_hash IS NOT NULL AS has_password FROM app_users WHERE email = $1",
         [identity.email],
       );
+      if (isReserved(identity.email)) conflict("Este e-mail não pode ser usado no Meu Bolso.");
       if (existing && !existing.has_password) {
         conflict("Este e-mail já está ligado a outra conta Google.");
       }

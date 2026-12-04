@@ -54,7 +54,7 @@ interface TokenRow {
 /** Verificação de e-mail, troca de e-mail, e-mail secundário e recuperação de senha por links. */
 export function createEmailAuth(pool: Pool, mailer: Mailer, auth: Auth) {
   const throttle = createThrottle(pool);
-  const { confirmPassword, hasPassword } = auth.internals;
+  const { confirmPassword, hasPassword, isReserved } = auth.internals;
 
   /** Responde 429 quando o limite de envios ou de usos de link foi atingido. */
   async function limit(kind: "mail" | "link", email: string, ip: string) {
@@ -146,8 +146,9 @@ export function createEmailAuth(pool: Pool, mailer: Mailer, auth: Auth) {
     }
   }
 
-  /** E-mail principal de outra conta? */
+  /** E-mail principal de outra conta (ou do administrador)? */
   async function takenByOther(email: string, userId: string) {
+    if (isReserved(email)) return true;
     const { rowCount } = await pool.query("SELECT 1 FROM app_users WHERE email = $1 AND id <> $2", [email, userId]);
     return Boolean(rowCount);
   }

@@ -1,5 +1,6 @@
 import express, { type ErrorRequestHandler, type Request, type Response } from "express";
 import { createAccounts, parseAccountPatch, parseNewAccount } from "./accounts.js";
+import { adminConfig, createAdmin } from "./admin.js";
 import { createAuth, today } from "./auth.js";
 import { createEmailAuth } from "./email-auth.js";
 import { createMailer, mailConfig } from "./mailer.js";
@@ -29,8 +30,15 @@ const pool = createPool();
 pool.on("error", (error) => console.error("Conexão ociosa do PostgreSQL:", error.name));
 const auth = createAuth(pool, process.env.SESSION_SECRET ?? "", {
   onRegistered: (userId) => emailAuth.sendVerification(userId),
+  isReserved: (email) => admin.isReserved(email),
+  adminLogin: async (email, password, request, response) => {
+    if (!admin.isReserved(email)) return false;
+    await admin.passwordStep(password, request, response);
+    return true;
+  },
 });
 const emailAuth = createEmailAuth(pool, createMailer(mailConfig()), auth);
+const admin = createAdmin(pool, auth, emailAuth.sendVerification, adminConfig(), timeZone);
 const google = createGoogleAuth(pool, auth, today, googleConfig());
 const finance = createFinanceQueries(pool, timeZone);
 const accounts = createAccounts(pool);
@@ -65,6 +73,32 @@ app.post("/v1/auth/google/start", (_request, response) => {
 app.post("/v1/auth/google/callback", google.callback);
 app.post("/v1/auth/google/register", google.register);
 app.post("/v1/auth/google/link", google.link);
+app.post("/v1/admin/login/totp", admin.totpStep);
+app.post("/v1/admin/logout", async (request, response) => {
+  await admin.logout(request, response, (await admin.session(request))?.sessionId ?? null);
+});
+
+/** Rotas do painel: só com a sessão do administrador. A sessão de usuário não serve aqui. */
+function adminOnly(load: (request: Request) => unknown, status = 200) {
+  return async (request: Request, response: Response) => {
+    if (!(await admin.session(request))) {
+      response.status(401).json({ error: "Sessão de administrador inválida." });
+      return;
+    }
+    const result = await load(request);
+    if (status === 204) response.status(204).end();
+    else response.status(status).json(result);
+  };
+}
+app.get("/v1/admin/session", adminOnly(() => ({ admin: true })));
+app.get("/v1/admin/overview", adminOnly(() => admin.overview()));
+app.get("/v1/admin/users", adminOnly((request) => admin.users(request)));
+app.get("/v1/admin/users/:id", adminOnly((request) => admin.user(request)));
+app.post("/v1/admin/users/:id/block", adminOnly((request) => admin.block(request), 204));
+app.post("/v1/admin/users/:id/unblock", adminOnly((request) => admin.unblock(request), 204));
+app.delete("/v1/admin/users/:id/sessions", adminOnly((request) => admin.revokeSessions(request), 204));
+app.post("/v1/admin/users/:id/resend-verification", adminOnly((request) => admin.resendVerification(request), 204));
+app.get("/v1/admin/audit", adminOnly((request) => admin.auditLog(request)));
 app.post("/v1/auth/email/verify", async (request, response) => {
   response.json(await emailAuth.verify(request));
 });

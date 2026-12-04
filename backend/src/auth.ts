@@ -52,8 +52,16 @@ export interface Session {
 
 export type Auth = ReturnType<typeof createAuth>;
 
-/** onRegistered: chamado depois de criar uma conta com e-mail e senha, para enviar a confirmação. */
-export function createAuth(pool: Pool, secret: string, hooks: { onRegistered?: (userId: string) => Promise<void> } = {}) {
+interface AuthHooks {
+  /** Chamado depois de criar uma conta com e-mail e senha, para enviar a confirmação. */
+  onRegistered?: (userId: string) => Promise<void>;
+  /** E-mail reservado ao administrador, que não pode virar conta de usuário. */
+  isReserved?: (email: string) => boolean;
+  /** Login do administrador: true se o e-mail é dele e a resposta já foi dada. */
+  adminLogin?: (email: string, password: string, request: Request, response: Response) => Promise<boolean>;
+}
+
+export function createAuth(pool: Pool, secret: string, hooks: AuthHooks = {}) {
   if (Buffer.byteLength(secret) < 32) {
     throw new Error("SESSION_SECRET deve ter pelo menos 32 bytes.");
   }
@@ -70,8 +78,19 @@ export function createAuth(pool: Pool, secret: string, hooks: { onRegistered?: (
     return true;
   }
 
-  /** Abre uma sessão no banco e grava o cookie com o id dela. */
+  /**
+   * Abre uma sessão no banco e grava o cookie com o id dela. Conta bloqueada pelo administrador
+   * responde 403, mesmo com a senha certa.
+   */
   async function setSession(request: Request, response: Response, user: User, status: number) {
+    const { rows: [state] } = await pool.query<{ blocked: boolean }>(
+      "UPDATE app_users SET last_seen_at = now() WHERE id = $1 RETURNING blocked_at IS NOT NULL AS blocked",
+      [user.id],
+    );
+    if (state?.blocked) {
+      response.status(403).json({ error: "Esta conta está bloqueada. Fale com o administrador do Meu Bolso." });
+      return;
+    }
     const { rows: [session] } = await pool.query<{ id: string }>(`
       INSERT INTO sessions (user_id, user_agent, ip, expires_at)
       VALUES ($1, $2, $3, now() + make_interval(secs => $4)) RETURNING id
@@ -117,8 +136,11 @@ export function createAuth(pool: Pool, secret: string, hooks: { onRegistered?: (
       ), touched AS (
         UPDATE sessions SET last_seen_at = now()
         WHERE id = (SELECT id FROM current WHERE last_seen_at < now() - interval '5 minutes')
+      ), seen AS (
+        UPDATE app_users SET last_seen_at = now()
+        WHERE id = $2 AND EXISTS (SELECT 1 FROM current WHERE last_seen_at < now() - interval '5 minutes')
       )
-      SELECT u.email FROM current JOIN app_users u ON u.id = $2
+      SELECT u.email FROM current JOIN app_users u ON u.id = $2 AND u.blocked_at IS NULL
     `, [sessionId, userId]);
     return row ? { userId, email: row.email, sessionId } : null;
   }
@@ -177,6 +199,11 @@ export function createAuth(pool: Pool, secret: string, hooks: { onRegistered?: (
       }
       const ip = clientIp(request);
       if (await blocked("register", email, ip, response)) return;
+      if (hooks.isReserved?.(email)) {
+        await throttle.record("register", email, ip, false);
+        response.status(409).json({ error: "Este e-mail já está cadastrado." });
+        return;
+      }
       let user: User | undefined;
       let duplicate: string | null = null;
       try {
@@ -211,6 +238,7 @@ export function createAuth(pool: Pool, secret: string, hooks: { onRegistered?: (
         response.status(400).json({ error: "Informe e-mail e senha válidos." });
         return;
       }
+      if (await hooks.adminLogin?.(email, password, request, response)) return;
       const ip = clientIp(request);
       if (await blocked("login", email, ip, response)) return;
       const { rows: [user] } = await pool.query<User & { password_hash: string }>(
@@ -318,7 +346,10 @@ export function createAuth(pool: Pool, secret: string, hooks: { onRegistered?: (
     getSession,
 
     /** Partes usadas pelo login com Google (google.ts). */
-    internals: { key, throttle, blocked, setSession, confirmPassword, hasPassword, clientIp },
+    internals: {
+      key, throttle, blocked, setSession, confirmPassword, hasPassword, clientIp,
+      isReserved: (email: string) => Boolean(hooks.isReserved?.(email)),
+    },
 
     /** Sessões abertas, a atual primeiro. */
     async listSessions({ userId, sessionId }: Session) {
