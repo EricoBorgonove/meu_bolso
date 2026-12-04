@@ -2,10 +2,12 @@ import Link from "next/link";
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, ChevronRight, Scale, TrendingUp } from "lucide-react";
 import { BudgetProgress, budgetUsage } from "@/components/budgets/budget-progress";
 import { DashboardCharts } from "@/components/dashboard/dashboard-charts";
+import { PeriodFilter } from "@/components/dashboard/period-filter";
 import { Result } from "@/components/investments/result";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { EmptyState, ListRow } from "@/components/ui/list-row";
 import { Money } from "@/components/ui/money";
+import { monthParam } from "@/components/ui/month-nav";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { cardClass } from "@/components/ui/styles";
@@ -17,13 +19,16 @@ import {
   type InvestmentsSummary,
 } from "@/types/finance";
 
-export default async function DashboardPage() {
+/** Painel do mês escolhido em ?month=AAAA-MM (o mês corrente, sem ele). Saldos e faturas são os de hoje. */
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ month?: string | string[] }> }) {
+  const month = monthParam((await searchParams).month);
+  const query = month ? `?month=${month}` : "";
   const [data, accounts, cards, categories, { budgets }, investments] = await Promise.all([
-    getPrivateData<DashboardData>("/v1/dashboard"),
+    getPrivateData<DashboardData>(`/v1/dashboard${query}`),
     getPrivateData<Account[]>("/v1/accounts"),
     getPrivateData<CreditCard[]>("/v1/cards"),
     getPrivateData<Category[]>("/v1/categories"),
-    getPrivateData<BudgetsData>("/v1/budgets"),
+    getPrivateData<BudgetsData>(`/v1/budgets${query}`),
     getPrivateData<InvestmentsSummary>("/v1/investments"),
   ]);
   // Patrimônio: o saldo das contas mais o valor atual dos investimentos.
@@ -47,16 +52,20 @@ export default async function DashboardPage() {
     <div className="space-y-6 sm:space-y-8">
       <PageHeader
         title="Painel"
+        description={data.monthKey === data.currentMonthKey ? undefined : `Mostrando ${monthLabel}`}
         action={
           <TransactionDialog accounts={accounts} cards={cards} categories={categories} monthKey={data.monthKey} />
         }
       />
+      <PeriodFilter monthKey={data.monthKey} currentMonthKey={data.currentMonthKey} />
 
       <section className="grid gap-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <StatCard
           title="Saldo (todas as contas)"
           value={data.balance}
-          hint="Soma das contas; compras no cartão saem ao pagar a fatura"
+          hint={data.monthKey === data.currentMonthKey
+            ? "Soma das contas; compras no cartão saem ao pagar a fatura"
+            : "Saldo de hoje, não do mês escolhido"}
           icon={<Scale className="h-5 w-5 text-brand-600" aria-hidden />}
         />
         <StatCard
@@ -76,7 +85,7 @@ export default async function DashboardPage() {
         <StatCard
           title="Resultado no mês"
           value={data.monthResult}
-          hint="Fluxo do mês corrente"
+          hint={monthLabel}
           icon={<TrendingUp className="h-5 w-5 text-brand-600" aria-hidden />}
         />
       </section>
@@ -178,8 +187,8 @@ export default async function DashboardPage() {
 
         <section className={cardClass}>
           <div className="flex items-center justify-between gap-2 border-b border-brand-50 px-4 py-3">
-            <h2 className="text-base font-semibold text-navy-950">Orçamentos do mês</h2>
-            <Link href="/orcamentos" className="text-sm font-medium text-brand-700 hover:underline">
+            <h2 className="text-base font-semibold text-navy-950">Orçamentos de {monthLabel}</h2>
+            <Link href={`/orcamentos${query}`} className="text-sm font-medium text-brand-700 hover:underline">
               {budgets.length === 0 ? "Criar" : "Ver todos"}
             </Link>
           </div>

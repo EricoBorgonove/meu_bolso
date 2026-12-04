@@ -1,5 +1,7 @@
 export interface DashboardData {
   monthKey: string;
+  /** Mês de hoje, para saber se o painel mostra outro mês. */
+  currentMonthKey: string;
   balance: string;
   monthIncome: string;
   monthExpense: string;
