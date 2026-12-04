@@ -23,7 +23,7 @@ export default function PrivacidadePage() {
           
           <Link href="/" aria-label="Meu Bolso — início" className="mb-3 inline-flex"><Logo size="sm" /></Link>
           <h1 className="text-2xl font-bold tracking-tight text-navy-950">Política de privacidade</h1>
-          <p className="text-sm text-slate-500">Atualizada em 4 de dezembro de 2026.</p>
+          <p className="text-sm text-slate-500">Atualizada em 4 de dezembro de 2026 (painel de administração).</p>
         </header>
 
         <Section title="Quais dados coletamos">
@@ -57,6 +57,16 @@ export default function PrivacidadePage() {
           <p>
             Os dados técnicos protegem a conta: mostram em <em>Meu perfil</em> os aparelhos conectados e permitem
             bloquear quem tenta adivinhar senhas.
+          </p>
+        </Section>
+
+        <Section title="Administração">
+          <p>
+            Quem administra o Meu Bolso tem um painel para suporte e segurança. Ele mostra os dados do cadastro (com o
+            CPF parcialmente escondido), quando a conta foi usada, os aparelhos conectados e quantos registros a conta
+            tem, mas <strong>nunca</strong> os valores, lançamentos, saldos ou descrições dos seus dados financeiros. O
+            administrador pode bloquear uma conta, encerrar as sessões dela e reenviar o e-mail de confirmação. Cada
+            acesso e cada ação no painel ficam registrados.
           </p>
         </Section>
 
