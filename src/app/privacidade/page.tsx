@@ -23,7 +23,7 @@ export default function PrivacidadePage() {
           
           <Link href="/" aria-label="Meu Bolso — início" className="mb-3 inline-flex"><Logo size="sm" /></Link>
           <h1 className="text-2xl font-bold tracking-tight text-navy-950">Política de privacidade</h1>
-          <p className="text-sm text-slate-500">Atualizada em 2 de dezembro de 2026.</p>
+          <p className="text-sm text-slate-500">Atualizada em 4 de dezembro de 2026.</p>
         </header>
 
         <Section title="Quais dados coletamos">
@@ -41,12 +41,16 @@ export default function PrivacidadePage() {
           </p>
           <p>
             <strong>Dados técnicos:</strong> o endereço IP e o navegador de cada sessão aberta, e o e-mail e o IP de
-            cada tentativa de login ou de cadastro.
+            cada tentativa de login, de cadastro ou de pedido de e-mail (verificação ou nova senha).
           </p>
         </Section>
 
         <Section title="Para que usamos">
           <p>O CPF garante que cada pessoa tenha uma única conta. A data de nascimento confirma que você tem 18 anos ou mais.</p>
+          <p>
+            O e-mail é o seu login e é usado apenas para verificação da conta e recuperação de senha. Não enviamos
+            propaganda.
+          </p>
           <p>O nome, o celular e a cidade identificam o titular da conta e servem para contato sobre ela.</p>
           <p>Os dados financeiros servem apenas para mostrar a você os seus saldos, faturas, gráficos e orçamentos.</p>
           <p>
