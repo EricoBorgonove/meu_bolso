@@ -377,7 +377,7 @@ export function createAdmin(
       const { rows } = await pool.query(`
         SELECT id::text, action, target_user_id AS "targetUserId", target_email AS "targetEmail", details, ip,
                created_at AS "createdAt"
-        FROM admin_audit WHERE ($1::bigint IS NULL OR id < $1) ORDER BY id DESC LIMIT 50
+        FROM admin_audit a WHERE ($1::bigint IS NULL OR a.id < $1) ORDER BY a.id DESC LIMIT 50
       `, [Number.isFinite(before) && before > 0 ? before : null]);
       return { entries: rows, next: rows.length === 50 ? rows.at(-1)!.id : null };
     },

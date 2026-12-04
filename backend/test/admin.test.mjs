@@ -115,6 +115,8 @@ test("painel de administração: login em duas etapas, acesso separado, contas, 
 
     // Registro de ações, que a API não consegue alterar nem apagar.
     const { entries } = await json(await request("admin/audit", { cookie: adminCookie }), 200);
+    const ids = entries.map((entry) => Number(entry.id));
+    assert.deepEqual(ids, [...ids].sort((a, b) => b - a), "do mais novo para o mais antigo");
     const actions = entries.filter((entry) => entry.targetUserId === userId).map((entry) => entry.action);
     for (const action of ["ver_conta", "bloquear", "desbloquear", "encerrar_sessoes", "reenviar_verificacao"]) {
       assert.ok(actions.includes(action), action);
