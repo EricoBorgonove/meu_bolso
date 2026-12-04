@@ -73,7 +73,7 @@ test("cadastro completo: CPF único, idade mínima, celular, cidade, UF e aceite
     assert.deepEqual({ ...me, userId: undefined, createdAt: undefined, termsAcceptedAt: undefined }, {
       userId: undefined, email, name: "Maria da Silva", cpf, birthDate: yearsAgo(18),
       phone: "92991234567", city: "São Paulo", state: "SP", createdAt: undefined, termsAcceptedAt: undefined,
-      hasPassword: true, googleLinked: false,
+      hasPassword: true, googleLinked: false, emailVerified: false,
     });
     assert.ok(!Number.isNaN(Date.parse(me.createdAt)));
     assert.ok(!Number.isNaN(Date.parse(me.termsAcceptedAt)));

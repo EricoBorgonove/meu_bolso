@@ -1,5 +1,6 @@
 export class HttpError extends Error {
-  constructor(public status: number, message: string) {
+  /** retryAfter: segundos até poder tentar de novo, enviado no cabeçalho Retry-After (429). */
+  constructor(public status: number, message: string, public retryAfter?: number) {
     super(message);
   }
 }

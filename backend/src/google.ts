@@ -185,7 +185,10 @@ export function createGoogleAuth(pool: Pool, auth: Auth, today: () => string, co
       });
     },
 
-    /** Completa o cadastro de quem entrou pelo Google pela primeira vez. A conta nasce sem senha. */
+    /**
+     * Completa o cadastro de quem entrou pelo Google pela primeira vez. A conta nasce sem senha e
+     * com o e-mail confirmado, porque o Google já o verificou.
+     */
     async register(request: Request, response: Response) {
       const body = parseBody(request.body);
       const identity = await readTicket(body.ticket, "register");
@@ -199,8 +202,10 @@ export function createGoogleAuth(pool: Pool, auth: Auth, today: () => string, co
       let duplicate: string | null = null;
       try {
         ({ rows: [user] } = await pool.query<User>(`
-          INSERT INTO app_users (email, google_sub, name, cpf, birth_date, phone, city, state, terms_accepted_at)
-          VALUES ($1, $2, $3, $4, $5::date, $6, $7, $8, now()) RETURNING id, email
+          INSERT INTO app_users (
+            email, google_sub, name, cpf, birth_date, phone, city, state, terms_accepted_at, email_verified_at
+          )
+          VALUES ($1, $2, $3, $4, $5::date, $6, $7, $8, now(), now()) RETURNING id, email
         `, [
           identity.email, identity.sub, person.name, person.cpf, person.birthDate,
           person.phone, person.city, person.state,
@@ -217,7 +222,10 @@ export function createGoogleAuth(pool: Pool, auth: Auth, today: () => string, co
       await setSession(request, response, user, 201);
     },
 
-    /** Liga o Google a uma conta existente com o mesmo e-mail, depois de conferir a senha dela. */
+    /**
+     * Liga o Google a uma conta existente com o mesmo e-mail, depois de conferir a senha dela. O
+     * Google já verificou esse e-mail, então a conta passa a ter o e-mail confirmado.
+     */
     async link(request: Request, response: Response) {
       const body = parseBody(request.body);
       const identity = await readTicket(body.ticket, "link");
@@ -227,7 +235,10 @@ export function createGoogleAuth(pool: Pool, auth: Auth, today: () => string, co
       );
       if (!user) conflict("Esta conta já está ligada a uma conta Google.");
       await confirmPassword({ userId: user.id, email: user.email }, body.password, clientIp(request));
-      await pool.query("UPDATE app_users SET google_sub = $2 WHERE id = $1", [user.id, identity.sub])
+      await pool.query(`
+        UPDATE app_users SET google_sub = $2, email_verified_at = COALESCE(email_verified_at, now())
+        WHERE id = $1
+      `, [user.id, identity.sub])
         .catch((error: { code?: string }) => {
           if (error.code === "23505") conflict("Esta conta Google já está ligada a outra conta.");
           throw error;

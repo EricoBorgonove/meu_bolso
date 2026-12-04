@@ -8,9 +8,23 @@ export const limits = {
   loginPerIp: { max: 30, minutes: 15 },
   /** Cadastros (aceitos ou com e-mail repetido) a partir do mesmo IP. */
   registerPerIp: { max: 5, minutes: 60 },
+  /** Pedidos de e-mail (verificação ou recuperação de senha) para o mesmo endereço. */
+  mailPerEmail: { max: 5, minutes: 60 },
+  /** Pedidos de e-mail a partir do mesmo IP, para qualquer endereço. */
+  mailPerIp: { max: 20, minutes: 60 },
+  /** Usos de links recebidos por e-mail (válidos ou não) a partir do mesmo IP. */
+  linkPerIp: { max: 10, minutes: 15 },
 };
 
-export type AttemptKind = "login" | "register";
+export type AttemptKind = "login" | "register" | "mail" | "link";
+
+/** Tipos em que toda tentativa conta, com ou sem sucesso. */
+type CountedKind = "mail" | "link";
+
+const countedLimits: Record<CountedKind, { perEmail: { max: number; minutes: number } | null; perIp: { max: number; minutes: number } }> = {
+  mail: { perEmail: limits.mailPerEmail, perIp: limits.mailPerIp },
+  link: { perEmail: null, perIp: limits.linkPerIp },
+};
 
 export function createThrottle(pool: Pool) {
   return {
@@ -48,6 +62,34 @@ export function createThrottle(pool: Pool) {
         kind === "login" ? limits.loginPerIp.max : limits.registerPerIp.max,
         kind === "login" ? limits.loginPerIp.minutes : limits.registerPerIp.minutes,
       ]);
+      return Math.max(0, row.wait);
+    },
+
+    /**
+     * Como wait, para os tipos em que toda tentativa conta. O pedido conta igual exista ou não a
+     * conta, para o bloqueio não revelar quais e-mails estão cadastrados.
+     */
+    async countedWait(kind: CountedKind, email: string, ip: string): Promise<number> {
+      const { perEmail, perIp } = countedLimits[kind];
+      const { rows: [row] } = await pool.query<{ wait: number }>(`
+        WITH by_email AS (
+          SELECT created_at FROM auth_attempts
+          WHERE $4::int > 0 AND kind = $1 AND email = $2 AND created_at > now() - make_interval(mins => $5)
+          ORDER BY created_at DESC LIMIT $4
+        ), by_ip AS (
+          SELECT created_at FROM auth_attempts
+          WHERE kind = $1 AND ip = $3 AND created_at > now() - make_interval(mins => $7)
+          ORDER BY created_at DESC LIMIT $6
+        )
+        SELECT ceil(greatest(
+          CASE WHEN $4::int > 0 AND (SELECT count(*) FROM by_email) >= $4
+            THEN extract(epoch FROM (SELECT min(created_at) FROM by_email) + make_interval(mins => $5) - now())
+            ELSE 0 END,
+          CASE WHEN (SELECT count(*) FROM by_ip) >= $6
+            THEN extract(epoch FROM (SELECT min(created_at) FROM by_ip) + make_interval(mins => $7) - now())
+            ELSE 0 END
+        ))::int AS wait
+      `, [kind, email, ip, perEmail?.max ?? 0, perEmail?.minutes ?? 0, perIp.max, perIp.minutes]);
       return Math.max(0, row.wait);
     },
 

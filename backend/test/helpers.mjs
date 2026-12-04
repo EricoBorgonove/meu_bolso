@@ -77,7 +77,7 @@ export function setup() {
     async cleanup() {
       try {
         if (emails.length) await db.query("DELETE FROM app_users WHERE email = ANY($1)", [emails]);
-        await db.query("DELETE FROM auth_attempts WHERE strpos(email, $1) > 0", [runId]);
+        await db.query("DELETE FROM auth_attempts WHERE strpos(email, $1) > 0 OR strpos(ip, $1) > 0", [runId]);
       } finally {
         await db.end();
       }

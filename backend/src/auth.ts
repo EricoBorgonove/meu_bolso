@@ -52,7 +52,8 @@ export interface Session {
 
 export type Auth = ReturnType<typeof createAuth>;
 
-export function createAuth(pool: Pool, secret: string) {
+/** onRegistered: chamado depois de criar uma conta com e-mail e senha, para enviar a confirmação. */
+export function createAuth(pool: Pool, secret: string, hooks: { onRegistered?: (userId: string) => Promise<void> } = {}) {
   if (Buffer.byteLength(secret) < 32) {
     throw new Error("SESSION_SECRET deve ter pelo menos 32 bytes.");
   }
@@ -198,6 +199,9 @@ export function createAuth(pool: Pool, secret: string) {
         response.status(409).json({ error: duplicate });
         return;
       }
+      await hooks.onRegistered?.(user.id).catch((error: { code?: string; name?: string }) => {
+        console.error("Falha ao preparar a confirmação de e-mail:", error.code ?? error.name);
+      });
       await setSession(request, response, user, 201);
     },
 
@@ -289,7 +293,8 @@ export function createAuth(pool: Pool, secret: string) {
       const { rows: [user] } = await pool.query(`
         SELECT id AS "userId", email, name, cpf, to_char(birth_date, 'YYYY-MM-DD') AS "birthDate",
                phone, city, state, terms_accepted_at AS "termsAcceptedAt", created_at AS "createdAt",
-               password_hash IS NOT NULL AS "hasPassword", google_sub IS NOT NULL AS "googleLinked"
+               password_hash IS NOT NULL AS "hasPassword", google_sub IS NOT NULL AS "googleLinked",
+               email_verified_at IS NOT NULL AS "emailVerified"
         FROM app_users WHERE id = $1
       `, [userId]);
       if (!user) notFound("Conta não encontrada.");
