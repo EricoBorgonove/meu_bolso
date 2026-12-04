@@ -29,7 +29,7 @@ export default function PrivacidadePage() {
         <Section title="Quais dados coletamos">
           <p>
             <strong>No cadastro:</strong> nome completo, CPF, data de nascimento, celular, cidade e estado onde
-            você mora, e-mail e senha. A senha é guardada apenas como hash (bcrypt) e não pode ser lida por ninguém.
+            você mora, e-mail e senha. Em <em>Meu perfil</em>, você pode cadastrar também um e-mail secundário. A senha é guardada apenas como hash (bcrypt) e não pode ser lida por ninguém.
           </p>
           <p>
             <strong>Se você entrar com o Google:</strong> recebemos do Google o seu nome, o seu e-mail e um
@@ -48,8 +48,9 @@ export default function PrivacidadePage() {
         <Section title="Para que usamos">
           <p>O CPF garante que cada pessoa tenha uma única conta. A data de nascimento confirma que você tem 18 anos ou mais.</p>
           <p>
-            O e-mail é o seu login e é usado apenas para verificação da conta e recuperação de senha. Não enviamos
-            propaganda.
+            O e-mail é o seu login e é usado apenas para verificação da conta, avisos sobre ela (como a troca de
+            e-mail) e recuperação de senha. O e-mail secundário, opcional, serve só para recuperar a senha. Não
+            enviamos propaganda.
           </p>
           <p>O nome, o celular e a cidade identificam o titular da conta e servem para contato sobre ela.</p>
           <p>Os dados financeiros servem apenas para mostrar a você os seus saldos, faturas, gráficos e orçamentos.</p>
