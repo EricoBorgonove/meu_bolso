@@ -169,7 +169,7 @@ app.get("/v1/auth/me", authenticated(({ userId }) => auth.me(userId)));
 app.patch("/v1/auth/me", authenticated(({ userId }, request) => (
   auth.updateProfile(userId, parseProfilePatch(parseBody(request.body)))
 )));
-app.get("/v1/dashboard", authenticated(({ userId }) => finance.dashboard(userId)));
+app.get("/v1/dashboard", authenticated(({ userId }, request) => finance.dashboard(userId, parseMonth(request.query.month))));
 
 app.get("/v1/budgets", authenticated(({ userId }, request) => budgets.month(userId, parseMonth(request.query.month))));
 app.post("/v1/budgets", authenticated(({ userId }, request) => (

@@ -2,10 +2,16 @@ import type { Pool } from "pg";
 
 export function createFinanceQueries(pool: Pool, timeZone: string) {
   return {
-    async dashboard(userId: string) {
+    /**
+     * Painel do mês informado ("AAAA-MM"), ou do mês corrente. Receitas, despesas, gráficos e
+     * categorias seguem o mês; o saldo é sempre o de hoje.
+     */
+    async dashboard(userId: string, month: string | null = null) {
       const { rows: [row] } = await pool.query(`
-        WITH clock AS (
+        WITH today AS (
           SELECT date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE $2)::date AS month
+        ), clock AS (
+          SELECT COALESCE(to_date($3, 'YYYY-MM'), today.month) AS month FROM today
         ), monthly AS (
           SELECT date_trunc('month', date::timestamp)::date AS month,
                  COALESCE(sum(amount) FILTER (WHERE type = 'income'), 0.00) AS income,
@@ -25,6 +31,7 @@ export function createFinanceQueries(pool: Pool, timeZone: string) {
           GROUP BY 1, 2
         )
         SELECT to_char(clock.month, 'YYYY-MM') AS "monthKey",
+               (SELECT to_char(month, 'YYYY-MM') FROM today) AS "currentMonthKey",
                ((SELECT COALESCE(sum(initial_balance), 0.00) FROM accounts WHERE user_id = $1)
                 + (SELECT COALESCE(sum(CASE type WHEN 'income' THEN amount ELSE -amount END), 0.00)
                    FROM transactions WHERE user_id = $1 AND account_id IS NOT NULL)
@@ -45,7 +52,7 @@ export function createFinanceQueries(pool: Pool, timeZone: string) {
                                 ORDER BY value DESC, name), '[]'::json)
                 FROM categories_total) AS "categoryExpenses"
         FROM clock LEFT JOIN monthly current ON current.month = clock.month
-      `, [userId, timeZone]);
+      `, [userId, timeZone, month]);
       return row;
     },
   };

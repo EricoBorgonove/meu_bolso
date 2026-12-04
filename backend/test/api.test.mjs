@@ -79,6 +79,20 @@ test("autenticação e dados financeiros são isolados por conta", async () => {
     assert.equal(a.dashboard.monthExpense, "13.00");
     assert.equal(a.dashboard.monthIncome, "0.00");
     assert.equal(a.dashboard.monthlyBars.at(-2).income, "5.00");
+    assert.equal(a.dashboard.currentMonthKey, monthKey);
+
+    // Mês escolhido: os números do mês e os gráficos mudam; o saldo continua o de hoje.
+    const [year, month] = monthKey.split("-").map(Number);
+    const previous = month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, "0")}`;
+    const past = await json(await request(`dashboard?month=${previous}`, { cookie: cookies[0] }), 200);
+    assert.equal(past.monthKey, previous);
+    assert.equal(past.currentMonthKey, monthKey);
+    assert.equal(past.monthIncome, "5.00");
+    assert.equal(past.monthExpense, "0.00");
+    assert.equal(past.balance, "-8.00");
+    assert.equal(past.monthlyBars.at(-1).key, previous);
+    assert.deepEqual(past.categoryExpenses, []);
+    assert.equal((await request("dashboard?month=2026-13", { cookie: cookies[0] })).status, 400);
     assert.equal(a.transactions.monthKey, monthKey);
     assert.deepEqual(a.transactions.transactions.map(({ description }) => description).sort(), ["compra A", "compra A2"]);
     assert.equal(a.budgets.budgets[0].spent, "13.00");
