@@ -12,6 +12,7 @@ import { createCategories, parseCategoryPatch, parseNewCategory } from "./catego
 import { createPool } from "./db.js";
 import { createRecurrences, parseNewRecurrence, parseRecurrencePatch } from "./recurrences.js";
 import { createFinanceQueries } from "./finance.js";
+import { createTransfers, parseTransfer } from "./transfers.js";
 import {
   createInvestments, parseAssetPatch, parseInvestmentAccountPatch, parseNewAsset, parseNewInvestmentAccount,
 } from "./investments.js";
@@ -48,6 +49,7 @@ const cards = createCards(pool, timeZone);
 const budgets = createBudgets(pool, timeZone);
 const recurrences = createRecurrences(pool, timeZone);
 const investments = createInvestments(pool);
+const transfers = createTransfers(pool);
 
 const app = express();
 app.disable("x-powered-by");
@@ -146,6 +148,7 @@ const paymentId = (request: Request) => routeId(request, "Pagamento não encontr
 const investmentId = (request: Request) => routeId(request, "Conta de investimento não encontrada.");
 const assetId = (request: Request) => routeId(request, "Ativo não encontrado.");
 const movementId = (request: Request) => routeId(request, "Movimentação não encontrada.");
+const transferId = (request: Request) => routeId(request, "Transferência não encontrada.");
 
 app.get("/v1/auth/session", authenticated(({ userId, email }) => ({ userId, email })));
 app.delete("/v1/auth/me", auth.deleteAccount);
@@ -257,6 +260,21 @@ app.post("/v1/investment-assets/:id/value", authenticated(({ userId }, request) 
 app.delete("/v1/investment-movements/:id", authenticated(({ userId }, request) => (
   investments.removeMovement(userId, movementId(request))
 )));
+
+app.get("/v1/transfers", authenticated(({ userId }, request) => {
+  const account = request.query.account;
+  if (account !== undefined && !isId(account)) invalid("Conta inválida.");
+  return transfers.recent(userId, account === undefined ? null : String(account).toLowerCase());
+}));
+app.post("/v1/transfers", authenticated(({ userId }, request) => (
+  transfers.create(userId, parseTransfer(parseBody(request.body)))
+), 201));
+app.patch("/v1/transfers/:id", authenticated(({ userId }, request) => (
+  transfers.update(userId, transferId(request), parseTransfer(parseBody(request.body)))
+)));
+app.delete("/v1/transfers/:id", authenticated(({ userId }, request) => (
+  transfers.remove(userId, transferId(request))
+), 204));
 
 app.get("/v1/recurrences", authenticated(({ userId }) => recurrences.list(userId)));
 app.post("/v1/recurrences", authenticated(({ userId }, request) => (

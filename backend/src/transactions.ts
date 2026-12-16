@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { listTransfers } from "./transfers.js";
 import { invalid, notFound } from "./http.js";
 import {
   type Fields, isId, parseDate, parseFlowType, parseId, parseMethod, parseOptionalId, parseOptionalText, parsePatch,
@@ -169,6 +170,7 @@ export function createTransactions(pool: Pool, timeZone: string) {
     /**
      * Extrato do mês (pela data da compra), opcionalmente de uma conta ou de um cartão.
      * Pagamentos de fatura vêm à parte e não entram nos totais: as compras já contaram como despesa.
+     * Transferências entre contas também vêm à parte: não são receita nem despesa.
      */
     async month(userId: string, month: string | null, filter: { accountId: string | null; cardId: string | null }) {
       const { rows: [period] } = await pool.query<{ monthKey: string; account: boolean; card: boolean }>(`
@@ -182,11 +184,14 @@ export function createTransactions(pool: Pool, timeZone: string) {
       const params = [userId, period.monthKey, filter.accountId, filter.cardId];
       const inMonth = (column: string) =>
         `${column} >= to_date($2, 'YYYY-MM') AND ${column} < to_date($2, 'YYYY-MM') + interval '1 month'`;
-      const [transactions, payments] = await Promise.all([
+      const [transactions, payments, transfers] = await Promise.all([
         listTransactions(pool, `${inMonth("t.date")}
           AND ($3::uuid IS NULL OR t.account_id = $3) AND ($4::uuid IS NULL OR t.card_id = $4)`, params),
         listPayments(pool, `${inMonth("p.date")}
           AND ($3::uuid IS NULL OR p.account_id = $3) AND ($4::uuid IS NULL OR p.card_id = $4)`, params),
+        // Transferências não têm cartão: com filtro de cartão, não aparece nenhuma.
+        listTransfers(pool, `${inMonth("t.date")} AND $4::uuid IS NULL
+          AND ($3::uuid IS NULL OR $3 IN (t.from_account_id, t.to_account_id))`, params),
       ]);
       const sum = (type: string) => transactions
         .filter((item) => item.type === type)
@@ -201,6 +206,7 @@ export function createTransactions(pool: Pool, timeZone: string) {
         balance: cents(income - expense),
         transactions,
         payments,
+        transfers,
       };
     },
 
