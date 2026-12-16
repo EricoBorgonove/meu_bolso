@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { TransferList } from "@/components/accounts/transfer-list";
 import { TransactionDialog } from "@/components/transactions/transaction-dialog";
 import { TransactionDeleteButton, transactionLabel } from "@/components/transactions/transaction-row";
 import { EmptyState, ListRow } from "@/components/ui/list-row";
@@ -41,7 +42,7 @@ export default async function TransacoesPage({
   const data = await getPrivateData<TransactionsMonth>(
     `/v1/transactions${queryString({ month, account: account?.id, card: card?.id })}`,
   );
-  const { monthKey, transactions, payments } = data;
+  const { monthKey, transactions, payments, transfers } = data;
   const monthHref = (delta: number) =>
     `/transacoes${queryString({ month: shiftMonth(monthKey, delta), source })}`;
 
@@ -160,6 +161,18 @@ export default async function TransacoesPage({
               />
             ))}
           </ul>
+        </section>
+      ) : null}
+
+      {transfers.length > 0 ? (
+        <section className={cardClass}>
+          <div className="border-b border-brand-50 px-4 py-3">
+            <h2 className="text-base font-semibold text-navy-950">Transferências entre contas</h2>
+            <p className="text-xs text-slate-500">
+              Saem de uma conta e entram em outra, sem somar nas receitas nem nas despesas.
+            </p>
+          </div>
+          <TransferList transfers={transfers} accounts={accounts} accountId={account?.id} />
         </section>
       ) : null}
     </div>

@@ -76,6 +76,20 @@ export interface TransactionsMonth {
   transactions: Transaction[];
   /** Pagamentos de fatura no mês; não entram nos totais, pois as compras já contaram. */
   payments: CardPayment[];
+  /** Transferências entre contas no mês; não são receita nem despesa. */
+  transfers: Transfer[];
+}
+
+/** Dinheiro que sai de uma conta e entra em outra; o saldo total não muda. */
+export interface Transfer {
+  id: string;
+  date: string;
+  amount: string;
+  description: string | null;
+  fromAccountId: string;
+  fromAccountName: string;
+  toAccountId: string;
+  toAccountName: string;
 }
 
 export interface CardPayment {
