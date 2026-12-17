@@ -155,7 +155,7 @@ Para trocar a senha ou o celular do autenticador, rode o script de novo e substi
 2. Na aba **Environment**, defina `POSTGRES_PASSWORD`, `DB_MIGRATOR_PASSWORD`, `DB_APP_PASSWORD` e `SESSION_SECRET` com valores distintos, gerados com `openssl rand -hex 32`. Defina também `APP_TIME_ZONE=America/Manaus` ou o fuso desejado. Para o login com Google, defina `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_REDIRECT_URI` (veja [Login com Google](#login-com-google)). Para os e-mails, defina `APP_URL` (o endereço público do site), `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS` e `MAIL_FROM` (veja [Verificação de e-mail e recuperação de senha](#verificação-de-e-mail-e-recuperação-de-senha)). Para o painel de administração, defina `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH` e `ADMIN_TOTP_SECRET` (veja [Painel de administração](#painel-de-administração)). Guarde os valores entre atualizações.
 3. Na aba **Domains**, direcione o domínio com HTTPS ao serviço `web`, porta interna `3000`, e faça o deploy. Essa porta fica dentro do contêiner e o Traefik a acessa pela rede do Dokploy. [Configuração de domínios no Dokploy](https://docs.dokploy.com/docs/core/docker-compose/domains)
 
-Para fazer backup por SSH, identifique o contêiner `db` desse projeto no Dokploy e substitua `NOME_DO_CONTAINER_DB` pelo nome ou ID dele. Guarde o dump em local protegido, com uma cópia fora da VPS.
+O serviço `backup` faz o backup diário sozinho (veja [Backup e restauração](#backup-e-restauração)). Para fazer um backup avulso por SSH, identifique o contêiner `db` desse projeto no Dokploy e substitua `NOME_DO_CONTAINER_DB` pelo nome ou ID dele. Guarde o dump em local protegido, com uma cópia fora da VPS.
 
 ```sh
 umask 077
@@ -177,14 +177,32 @@ O migrador registra os arquivos SQL aplicados. Uma segunda execução mantém os
 
 ## Backup e restauração
 
-Faça backup no host e armazene uma cópia protegida fora da VPS. O dump inclui os dados financeiros, os dados pessoais (como CPF) e hashes de senha.
+O dump inclui os dados financeiros, os dados pessoais (como CPF) e hashes de senha: guarde-o protegido.
+
+### Backup diário automático
+
+O serviço `backup` do compose roda `pg_dump` todo dia à **00:00** no fuso de `APP_TIME_ZONE` e grava `meu-bolso-AAAA-MM-DD_HHMM.dump` (formato `-Fc`, só o dono lê) no volume `backups`. Ele mantém os últimos 14 dias e apaga os mais antigos. O dump é gravado primeiro como `.partial` e só ganha o nome final quando termina, então um backup interrompido nunca parece completo. Uma falha aparece no log do serviço e é tentada de novo a cada minuto enquanto durar a hora do backup. Variáveis opcionais: `BACKUP_HOUR` (0 a 23, padrão `0`), `BACKUP_KEEP_DAYS` (padrão `14`) e `BACKUP_TIME_ZONE` (padrão `APP_TIME_ZONE`). O script fica em `deploy/backup/backup.sh`.
+
+Para conferir os backups e fazer um na hora, abra o terminal do serviço `backup` no Dokploy ou use:
+
+```sh
+docker compose logs backup
+docker compose exec backup ls -lh /backups
+docker compose exec backup bash /usr/local/bin/backup.sh now
+```
+
+O volume `backups` fica na mesma VPS que o banco: ele protege contra erros e dados corrompidos, mas não contra a perda da VPS. Copie os arquivos para fora dela com regularidade, por exemplo com `docker compose cp backup:/backups ./backups-copia` ou com o backup de volumes do Dokploy enviando o volume `backups` para um armazenamento S3.
+
+### Backup avulso
 
 ```sh
 umask 077
 docker compose exec -T db pg_dump -U postgres -d meu_bolso -Fc > "meu-bolso-$(date +%F).dump"
 ```
 
-Para testar restauração, use um nome de projeto separado e um volume novo. Restaure antes de subir os outros serviços, de modo que as tabelas de destino estejam vazias e os papéis já tenham sido criados. Escolha uma porta livre para o frontend de teste.
+### Restauração
+
+Para restaurar a partir do volume, copie o arquivo para o host com `docker compose cp backup:/backups/meu-bolso-AAAA-MM-DD_HHMM.dump .`. Para testar restauração, use um nome de projeto separado e um volume novo. Restaure antes de subir os outros serviços, de modo que as tabelas de destino estejam vazias e os papéis já tenham sido criados. Escolha uma porta livre para o frontend de teste.
 
 ```sh
 docker compose -p meu-bolso-restore up -d --wait db
