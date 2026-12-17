@@ -12,6 +12,7 @@ import { createCategories, parseCategoryPatch, parseNewCategory } from "./catego
 import { createPool } from "./db.js";
 import { createRecurrences, parseNewRecurrence, parseRecurrencePatch } from "./recurrences.js";
 import { createFinanceQueries } from "./finance.js";
+import { createDebts, parseDebt, parseDebtPayment } from "./debts.js";
 import { createTransfers, parseTransfer } from "./transfers.js";
 import {
   createInvestments, parseAssetPatch, parseInvestmentAccountPatch, parseNewAsset, parseNewInvestmentAccount,
@@ -50,6 +51,7 @@ const budgets = createBudgets(pool, timeZone);
 const recurrences = createRecurrences(pool, timeZone);
 const investments = createInvestments(pool);
 const transfers = createTransfers(pool);
+const debts = createDebts(pool);
 
 const app = express();
 app.disable("x-powered-by");
@@ -149,6 +151,7 @@ const investmentId = (request: Request) => routeId(request, "Conta de investimen
 const assetId = (request: Request) => routeId(request, "Ativo não encontrado.");
 const movementId = (request: Request) => routeId(request, "Movimentação não encontrada.");
 const transferId = (request: Request) => routeId(request, "Transferência não encontrada.");
+const debtId = (request: Request) => routeId(request, "Dívida não encontrada.");
 
 app.get("/v1/auth/session", authenticated(({ userId, email }) => ({ userId, email })));
 app.delete("/v1/auth/me", auth.deleteAccount);
@@ -274,6 +277,23 @@ app.patch("/v1/transfers/:id", authenticated(({ userId }, request) => (
 )));
 app.delete("/v1/transfers/:id", authenticated(({ userId }, request) => (
   transfers.remove(userId, transferId(request))
+), 204));
+
+app.get("/v1/debts", authenticated(({ userId }) => debts.list(userId)));
+app.post("/v1/debts", authenticated(({ userId }, request) => (
+  debts.create(userId, parseDebt(parseBody(request.body)))
+), 201));
+app.patch("/v1/debts/:id", authenticated(({ userId }, request) => (
+  debts.update(userId, debtId(request), parseDebt(parseBody(request.body)))
+)));
+app.delete("/v1/debts/:id", authenticated(({ userId }, request) => (
+  debts.remove(userId, debtId(request))
+), 204));
+app.post("/v1/debts/:id/payments", authenticated(({ userId }, request) => (
+  debts.pay(userId, debtId(request), parseDebtPayment(parseBody(request.body)))
+), 201));
+app.delete("/v1/debts/:id/payments/:paymentId", authenticated(({ userId }, request) => (
+  debts.removePayment(userId, debtId(request), paymentId(request))
 ), 204));
 
 app.get("/v1/recurrences", authenticated(({ userId }) => recurrences.list(userId)));

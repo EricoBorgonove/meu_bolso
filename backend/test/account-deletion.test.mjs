@@ -4,7 +4,7 @@ import { password, setup } from "./helpers.mjs";
 
 const tables = [
   "app_users", "sessions", "accounts", "categories", "credit_cards", "transactions",
-  "card_payments", "transfers", "recurrences", "budgets",
+  "card_payments", "transfers", "debts", "debt_payments", "recurrences", "budgets",
 ];
 
 test("excluir conta: confere a senha e apaga todos os dados do usuário, só dele", async () => {
@@ -46,6 +46,12 @@ test("excluir conta: confere a senha e apaga todos os dados do usuário, só del
     const bank = await json(await request("accounts", { cookie, body: { name: "Banco", type: "checking" } }), 201);
     await json(await request("transfers", {
       cookie, body: { fromAccountId: wallet.id, toAccountId: bank.id, amount: "5", date: "2026-04-02" },
+    }), 201);
+    const debt = await json(await request("debts", {
+      cookie, body: { name: "Empréstimo", amount: "100", startDate: "2026-01-01" },
+    }), 201);
+    await json(await request(`debts/${debt.id}/payments`, {
+      cookie, body: { amount: "10", date: "2026-02-01", accountId: bank.id },
     }), 201);
     await json(await request("budgets", { cookie, body: { categoryId: food, month: "2026-03", limit: "500" } }), 201);
     const before = await counts(userId);

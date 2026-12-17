@@ -1,4 +1,5 @@
 import type { Pool } from "pg";
+import { listDebtPayments } from "./debts.js";
 import { listTransfers } from "./transfers.js";
 import { invalid, notFound } from "./http.js";
 import {
@@ -184,7 +185,7 @@ export function createTransactions(pool: Pool, timeZone: string) {
       const params = [userId, period.monthKey, filter.accountId, filter.cardId];
       const inMonth = (column: string) =>
         `${column} >= to_date($2, 'YYYY-MM') AND ${column} < to_date($2, 'YYYY-MM') + interval '1 month'`;
-      const [transactions, payments, transfers] = await Promise.all([
+      const [transactions, payments, transfers, debtPayments] = await Promise.all([
         listTransactions(pool, `${inMonth("t.date")}
           AND ($3::uuid IS NULL OR t.account_id = $3) AND ($4::uuid IS NULL OR t.card_id = $4)`, params),
         listPayments(pool, `${inMonth("p.date")}
@@ -192,6 +193,9 @@ export function createTransactions(pool: Pool, timeZone: string) {
         // Transferências não têm cartão: com filtro de cartão, não aparece nenhuma.
         listTransfers(pool, `${inMonth("t.date")} AND $4::uuid IS NULL
           AND ($3::uuid IS NULL OR $3 IN (t.from_account_id, t.to_account_id))`, params),
+        // Pagamentos de dívida: com filtro de conta, só os feitos com ela; com filtro de cartão, nenhum.
+        listDebtPayments(pool, `${inMonth("p.date")} AND $4::uuid IS NULL
+          AND ($3::uuid IS NULL OR p.account_id = $3)`, params),
       ]);
       const sum = (type: string) => transactions
         .filter((item) => item.type === type)
@@ -207,6 +211,7 @@ export function createTransactions(pool: Pool, timeZone: string) {
         transactions,
         payments,
         transfers,
+        debtPayments,
       };
     },
 

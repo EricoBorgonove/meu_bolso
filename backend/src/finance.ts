@@ -1,10 +1,11 @@
 import type { Pool } from "pg";
+import { accountSelect } from "./accounts.js";
 
 export function createFinanceQueries(pool: Pool, timeZone: string) {
   return {
     /**
      * Painel do mês informado ("AAAA-MM"), ou do mês corrente. Receitas, despesas, gráficos e
-     * categorias seguem o mês; o saldo é sempre o de hoje.
+     * categorias seguem o mês; o saldo é sempre o de hoje e soma só as contas que entram no total.
      */
     async dashboard(userId: string, month: string | null = null) {
       const { rows: [row] } = await pool.query(`
@@ -32,12 +33,8 @@ export function createFinanceQueries(pool: Pool, timeZone: string) {
         )
         SELECT to_char(clock.month, 'YYYY-MM') AS "monthKey",
                (SELECT to_char(month, 'YYYY-MM') FROM today) AS "currentMonthKey",
-               ((SELECT COALESCE(sum(initial_balance), 0.00) FROM accounts WHERE user_id = $1)
-                + (SELECT COALESCE(sum(CASE type WHEN 'income' THEN amount ELSE -amount END), 0.00)
-                   FROM transactions WHERE user_id = $1 AND account_id IS NOT NULL)
-                - (SELECT COALESCE(sum(amount), 0.00) FROM card_payments WHERE user_id = $1)
-                + (SELECT COALESCE(sum(CASE type WHEN 'buy' THEN -amount ELSE amount END), 0.00)
-                   FROM investment_movements WHERE user_id = $1 AND cash_account_id IS NOT NULL))::text AS balance,
+               (SELECT COALESCE(sum(balance::numeric), 0.00)
+                FROM (${accountSelect} WHERE a.user_id = $1 AND a.include_in_total) included)::text AS balance,
                COALESCE(current.income, 0.00)::text AS "monthIncome",
                COALESCE(current.expense, 0.00)::text AS "monthExpense",
                (COALESCE(current.income, 0.00) - COALESCE(current.expense, 0.00))::text AS "monthResult",
