@@ -8,6 +8,7 @@ function accountBody(formData: FormData) {
     name: field(formData, "name"),
     type: field(formData, "type"),
     initialBalance: moneyField(formData, "initialBalance") || "0",
+    includeInTotal: formData.get("includeInTotal") === "on",
   };
 }
 

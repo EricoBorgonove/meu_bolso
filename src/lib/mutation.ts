@@ -11,7 +11,7 @@ const unavailable = "Serviço temporariamente indisponível. Tente novamente.";
 export async function mutate(
   path: string | null,
   method: "POST" | "PATCH" | "DELETE",
-  body?: Record<string, string | null>,
+  body?: Record<string, string | boolean | null>,
 ): Promise<FormState> {
   if (!(await cookies()).has(sessionCookieName)) redirect("/auth/login");
   if (!path) return { error: "Registro não encontrado." };

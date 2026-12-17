@@ -24,7 +24,7 @@ async function clientIp() {
 
 export async function apiRequest(
   path: string,
-  body?: Record<string, string | null>,
+  body?: Record<string, string | boolean | null>,
   method: "GET" | "POST" | "PATCH" | "DELETE" = body ? "POST" : "GET",
 ) {
   const url = process.env.INTERNAL_API_URL;

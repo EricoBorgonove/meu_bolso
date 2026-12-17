@@ -130,7 +130,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     {account.name}
                   </Link>
                 }
-                subtitle={accountTypeLabels[account.type]}
+                subtitle={`${accountTypeLabels[account.type]}${account.includeInTotal ? "" : " · fora do total"}`}
                 value={
                   <span className={cn(Number(account.balance) < 0 ? "text-rose-700" : "text-navy-950")}>
                     <Money value={account.balance} />

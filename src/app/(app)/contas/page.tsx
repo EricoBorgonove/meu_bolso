@@ -21,7 +21,9 @@ export default async function ContasPage() {
     getPrivateData<Account[]>("/v1/accounts"),
     getPrivateData<Transfer[]>("/v1/transfers"),
   ]);
-  const total = accounts.reduce((sum, account) => sum + Number(account.balance), 0);
+  const total = accounts
+    .filter(({ includeInTotal }) => includeInTotal)
+    .reduce((sum, account) => sum + Number(account.balance), 0);
 
   return (
     <div className="space-y-6">
@@ -36,6 +38,9 @@ export default async function ContasPage() {
         }
       />
       <StatCard title="Saldo total" value={total} />
+      {accounts.some(({ includeInTotal }) => !includeInTotal) ? (
+        <p className="-mt-4 text-xs text-slate-500">Não soma as contas marcadas como fora do total.</p>
+      ) : null}
 
       <section className={cardClass}>
         {accounts.length === 0 ? (
@@ -52,7 +57,7 @@ export default async function ContasPage() {
                 }
                 subtitle={`${accountTypeLabels[account.type]} · ${account.transactionCount} ${
                   account.transactionCount === 1 ? "lançamento" : "lançamentos"
-                }`}
+                }${account.includeInTotal ? "" : " · fora do total"}`}
                 value={
                   <span className={cn(Number(account.balance) < 0 ? "text-rose-700" : "text-navy-950")}>
                     <Money value={account.balance} />
@@ -80,7 +85,7 @@ export default async function ContasPage() {
           <div className="border-b border-brand-50 px-4 py-3">
             <h2 className="text-base font-semibold text-navy-950">Transferências recentes</h2>
             <p className="text-xs text-slate-500">
-              Movem dinheiro entre as suas contas. Não são receita nem despesa, e o saldo total não muda.
+              Movem dinheiro entre as suas contas. Não são receita nem despesa; o saldo total só muda quando uma das contas está fora do total.
             </p>
           </div>
           <TransferList transfers={transfers} accounts={accounts} />

@@ -98,7 +98,7 @@ function TransferForm({ accounts, transfer, onDone }: TransferDialogProps & { on
         />
       </div>
       <p className="text-xs text-slate-500">
-        Sai de uma conta e entra na outra. Não conta como receita nem despesa, e o saldo total não muda.
+        Sai de uma conta e entra na outra. Não conta como receita nem despesa, e o saldo total só muda se uma das contas estiver fora do total.
       </p>
       <FormError state={state} />
       <SubmitButton pending={pending} />

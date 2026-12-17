@@ -65,6 +65,21 @@ function AccountForm({ account, onDone }: { account?: Account; onDone: () => voi
           Quanto havia na conta antes do primeiro lançamento. Pode ser negativo.
         </p>
       </div>
+      <div className="space-y-1">
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            name="includeInTotal"
+            defaultChecked={account?.includeInTotal ?? true}
+            className="h-4 w-4 accent-brand-600"
+          />
+          Somar no saldo total
+        </label>
+        <p className="text-xs text-slate-500">
+          Desmarque para guardar à parte um dinheiro que não é seu para gastar, como uma reserva de outra pessoa.
+          A conta continua com saldo próprio; o que for transferido para ela sai do saldo total.
+        </p>
+      </div>
       <FormError state={state} />
       <SubmitButton pending={pending} />
     </form>
