@@ -78,6 +78,32 @@ export interface TransactionsMonth {
   payments: CardPayment[];
   /** Transferências entre contas no mês; não são receita nem despesa. */
   transfers: Transfer[];
+  /** Pagamentos de dívida no mês; saem da conta, mas não contam como despesa. */
+  debtPayments: DebtPayment[];
+}
+
+/** Dívida: não entra no saldo total. "remaining" é o valor menos os pagamentos. */
+export interface Debt {
+  id: string;
+  name: string;
+  creditor: string | null;
+  amount: string;
+  startDate: string;
+  paid: string;
+  remaining: string;
+  paymentCount: number;
+  payments: DebtPayment[];
+}
+
+export interface DebtPayment {
+  id: string;
+  debtId: string;
+  debtName: string;
+  date: string;
+  amount: string;
+  /** Conta de onde saiu o dinheiro; null quando foi pago por fora. */
+  accountId: string | null;
+  accountName: string | null;
 }
 
 /** Dinheiro que sai de uma conta e entra em outra; o saldo total não muda. */
@@ -161,6 +187,8 @@ export interface Account {
   type: AccountType;
   initialBalance: string;
   balance: string;
+  /** Falso: o saldo da conta não soma no saldo total. */
+  includeInTotal: boolean;
   transactionCount: number;
 }
 

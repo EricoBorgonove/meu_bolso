@@ -42,7 +42,7 @@ export default async function TransacoesPage({
   const data = await getPrivateData<TransactionsMonth>(
     `/v1/transactions${queryString({ month, account: account?.id, card: card?.id })}`,
   );
-  const { monthKey, transactions, payments, transfers } = data;
+  const { monthKey, transactions, payments, transfers, debtPayments } = data;
   const monthHref = (delta: number) =>
     `/transacoes${queryString({ month: shiftMonth(monthKey, delta), source })}`;
 
@@ -173,6 +173,27 @@ export default async function TransacoesPage({
             </p>
           </div>
           <TransferList transfers={transfers} accounts={accounts} accountId={account?.id} />
+        </section>
+      ) : null}
+
+      {debtPayments.length > 0 ? (
+        <section className={cardClass}>
+          <div className="border-b border-brand-50 px-4 py-3">
+            <h2 className="text-base font-semibold text-navy-950">Pagamentos de dívida</h2>
+            <p className="text-xs text-slate-500">
+              Abatem a dívida e saem do saldo da conta, mas não somam nas despesas.
+            </p>
+          </div>
+          <ul className="divide-y divide-brand-50">
+            {debtPayments.map((payment) => (
+              <ListRow
+                key={payment.id}
+                title={<Link href="/dividas" className="hover:underline">{payment.debtName}</Link>}
+                subtitle={`${formatDatePt(payment.date)} · ${payment.accountName ?? "pago por fora"}`}
+                value={<span className="text-slate-700"><Money value={payment.amount} prefix={payment.accountName ? "− " : ""} /></span>}
+              />
+            ))}
+          </ul>
         </section>
       ) : null}
     </div>
