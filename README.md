@@ -140,7 +140,14 @@ Segurança do administrador:
 - O código do autenticador vale uma única vez. A sessão dura até 8 horas e cai depois de 30 minutos parada. O cookie é `SameSite=Strict`.
 - Cinco senhas ou códigos errados a partir do mesmo IP em 15 minutos bloqueiam o login do administrador desse IP; vinte erros de qualquer IP bloqueiam o login para todos por 15 minutos.
 
-Para criar ou trocar o administrador:
+### Entrada pelo painel de outro site
+
+Com `ADMIN_SITE_URL` (por exemplo, `https://www.exemplo.com`), o administrador também entra pelo painel desse site, sem login aqui. O site pede a senha e o código e abre `/admin/acesso#bilhete`. A API pergunta a ele se o bilhete vale (`POST /api/admin/ticket`, com `system: "meubolso"`); o bilhete dura 60 segundos e serve uma vez. A sessão tem os mesmos limites, a entrada fica no **Registro** e **Sair** volta ao painel do site.
+
+Quem controla esse site entra no painel: use só um site seu. A variável funciona com ou sem as três `ADMIN_*` acima, e deixá-la vazia desliga essa entrada e encerra as sessões abertas por ela.
+
+### Criar ou trocar o administrador com senha própria
+
 
 1. No Dokploy, abra o terminal do contêiner `api` (ou, no seu computador, rode `npm run build` em `backend/`).
 2. Execute `cd /app && node dist/admin-setup.js admin@seu-dominio.com` (no seu computador, só `node dist/admin-setup.js ...` dentro de `backend/`). O script pede a senha sem mostrá-la, com no mínimo 14 caracteres e as mesmas regras das senhas de usuário (inclusive não conter o e-mail).
@@ -216,7 +223,7 @@ O frontend está na raiz e o backend em `backend/`. Execute `npm ci`, `npm run l
 
 O backend pode rodar fora do Docker. Use `DATABASE_URL` ou as variáveis padrão do PostgreSQL (`PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`). Aplique `npm run db:migrate` com o papel de migração. Inicie com `npm start`, o papel da aplicação e um `SESSION_SECRET` de pelo menos 32 bytes. A API escuta em `127.0.0.1:4000` por padrão.
 
-O teste de integração requer instâncias **descartáveis** da API e do PostgreSQL. Use a URL da API em `TEST_API_URL` e a conexão de migração do banco de teste em `TEST_DATABASE_URL`. Em `backend/`, execute `npm test`. Os testes registram usuários e criam, editam e excluem contas, transferências, dívidas, cartões, pagamentos de fatura, categorias, orçamentos, recorrências e lançamentos. Eles verificam a validação, a fatura de cada compra, os saldos, os orçamentos e o isolamento entre usuários e removem os usuários de teste no final. O teste do login com Google sobe um Google falso na porta `TEST_GOOGLE_PORT` (padrão `54010`). Para ele rodar, inicie a API de teste com `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_REDIRECT_URI` quaisquer, `GOOGLE_TOKEN_URL=http://127.0.0.1:54010/token` e `GOOGLE_JWKS_URL=http://127.0.0.1:54010/jwks`, e passe ao teste os mesmos valores em `TEST_GOOGLE_CLIENT_ID` e `TEST_GOOGLE_CLIENT_SECRET`. Sem o Google configurado na API, esse teste é pulado. O teste de e-mail sobe um servidor SMTP falso na porta `TEST_SMTP_PORT` e lê os links dos e-mails recebidos. Para ele rodar, inicie a API de teste com `SMTP_HOST=127.0.0.1`, `SMTP_PORT` igual a `TEST_SMTP_PORT`, `SMTP_SECURE=false` e `APP_URL=http://127.0.0.1:53000`. Sem `TEST_SMTP_PORT`, esse teste é pulado. O teste do painel de administração precisa da API de teste com `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH` e `ADMIN_TOTP_SECRET`, e dos mesmos dados em `TEST_ADMIN_EMAIL`, `TEST_ADMIN_PASSWORD` (a senha em texto) e `TEST_ADMIN_TOTP_SECRET`; sem eles, é pulado.
+O teste de integração requer instâncias **descartáveis** da API e do PostgreSQL. Use a URL da API em `TEST_API_URL` e a conexão de migração do banco de teste em `TEST_DATABASE_URL`. Em `backend/`, execute `npm test`. Os testes registram usuários e criam, editam e excluem contas, transferências, dívidas, cartões, pagamentos de fatura, categorias, orçamentos, recorrências e lançamentos. Eles verificam a validação, a fatura de cada compra, os saldos, os orçamentos e o isolamento entre usuários e removem os usuários de teste no final. O teste do login com Google sobe um Google falso na porta `TEST_GOOGLE_PORT` (padrão `54010`). Para ele rodar, inicie a API de teste com `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_REDIRECT_URI` quaisquer, `GOOGLE_TOKEN_URL=http://127.0.0.1:54010/token` e `GOOGLE_JWKS_URL=http://127.0.0.1:54010/jwks`, e passe ao teste os mesmos valores em `TEST_GOOGLE_CLIENT_ID` e `TEST_GOOGLE_CLIENT_SECRET`. Sem o Google configurado na API, esse teste é pulado. O teste de e-mail sobe um servidor SMTP falso na porta `TEST_SMTP_PORT` e lê os links dos e-mails recebidos. Para ele rodar, inicie a API de teste com `SMTP_HOST=127.0.0.1`, `SMTP_PORT` igual a `TEST_SMTP_PORT`, `SMTP_SECURE=false` e `APP_URL=http://127.0.0.1:53000`. Sem `TEST_SMTP_PORT`, esse teste é pulado. O teste do painel de administração precisa da API de teste com `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH` e `ADMIN_TOTP_SECRET`, e dos mesmos dados em `TEST_ADMIN_EMAIL`, `TEST_ADMIN_PASSWORD` (a senha em texto) e `TEST_ADMIN_TOTP_SECRET`; sem eles, é pulado. O teste da entrada pelo painel do site sobe um site falso na porta `TEST_ADMIN_SITE_PORT`; para ele rodar, inicie a API de teste com `ADMIN_SITE_URL=http://127.0.0.1:` e a mesma porta.
 
 ### Rotas da API
 
@@ -243,7 +250,8 @@ As rotas de autenticação e de perfil:
 | `POST /v1/auth/password/reset/check` | Confere o `token` de redefinição sem usá-lo e responde o `email` da conta. |
 | `POST /v1/auth/password/reset` | Define `password` com o `token`, encerra todas as sessões da conta e responde `204`. |
 | `POST /v1/admin/login/totp` | Segunda etapa do login do administrador: com a `ticket` que `POST /v1/auth/login` devolve (`{ "admin": true, "ticket": ... }`) e o `code` do autenticador, abre a sessão do painel. |
-| `POST /v1/admin/logout` | Encerra a sessão do administrador e responde `204`. |
+| `POST /v1/admin/login/site` | Entrada pelo painel do site de `ADMIN_SITE_URL`: confere nele a `ticket` e abre a sessão. Bilhete recusado responde `401`; site fora do ar, `424`; sem a variável, `404`. |
+| `POST /v1/admin/logout` | Encerra a sessão do administrador e responde `204` ou, para quem entrou pelo painel do site, `200` com `returnTo`. |
 | `GET /v1/admin/overview` | Números gerais, `signups` (12 meses) e `states`. Só para o administrador, como as rotas abaixo. |
 | `GET /v1/admin/users` | Contas, 25 por página, com `q` (nome ou e-mail), `status` (`all`, `active`, `inactive`, `unverified`, `blocked`) e `page`. |
 | `GET /v1/admin/users/:id` | Uma conta, com `sessionList`, `history` e `failedLogins24h`. Fica no registro. |
