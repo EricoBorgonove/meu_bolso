@@ -1,6 +1,7 @@
 import express, { type ErrorRequestHandler, type Request, type Response } from "express";
 import { createAccounts, parseAccountPatch, parseNewAccount } from "./accounts.js";
 import { adminConfig, createAdmin } from "./admin.js";
+import { adminSiteUrl } from "./admin-site.js";
 import { createAuth, today } from "./auth.js";
 import { createEmailAuth } from "./email-auth.js";
 import { createMailer, mailConfig } from "./mailer.js";
@@ -40,7 +41,7 @@ const auth = createAuth(pool, process.env.SESSION_SECRET ?? "", {
   },
 });
 const emailAuth = createEmailAuth(pool, createMailer(mailConfig()), auth);
-const admin = createAdmin(pool, auth, emailAuth.sendVerification, adminConfig(), timeZone);
+const admin = createAdmin(pool, auth, emailAuth.sendVerification, adminConfig(), timeZone, adminSiteUrl());
 const google = createGoogleAuth(pool, auth, today, googleConfig());
 const finance = createFinanceQueries(pool, timeZone);
 const accounts = createAccounts(pool);
@@ -78,8 +79,9 @@ app.post("/v1/auth/google/callback", google.callback);
 app.post("/v1/auth/google/register", google.register);
 app.post("/v1/auth/google/link", google.link);
 app.post("/v1/admin/login/totp", admin.totpStep);
+app.post("/v1/admin/login/site", admin.siteStep);
 app.post("/v1/admin/logout", async (request, response) => {
-  await admin.logout(request, response, (await admin.session(request))?.sessionId ?? null);
+  await admin.logout(request, response);
 });
 
 /** Rotas do painel: só com a sessão do administrador. A sessão de usuário não serve aqui. */

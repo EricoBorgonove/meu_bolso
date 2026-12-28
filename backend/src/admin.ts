@@ -2,6 +2,7 @@ import { compare } from "bcryptjs";
 import type { CookieOptions, Request, Response } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import type { Pool } from "pg";
+import { checkSiteTicket } from "./admin-site.js";
 import { type Auth, clientIp } from "./auth.js";
 import { HttpError, invalid, notFound } from "./http.js";
 import { decodeBase32, matchTotp } from "./totp.js";
@@ -89,6 +90,8 @@ export function createAdmin(
   sendVerification: (userId: string) => Promise<void>,
   config: AdminConfig | null,
   timeZone: string,
+  /** Site cujo painel também abre a sessão (admin-site.ts), ou null. */
+  siteUrl: string | null,
 ) {
   const { key } = auth.internals;
 
@@ -133,6 +136,23 @@ export function createAdmin(
       "INSERT INTO auth_attempts (kind, email, ip, succeeded) VALUES ('admin', $1, $2, $3)",
       [email, ip, succeeded],
     );
+  }
+
+  async function openSession(request: Request, response: Response, viaSite = false) {
+    const { rows: [session] } = await pool.query<{ id: string }>(`
+      INSERT INTO admin_sessions (user_agent, ip, expires_at)
+      VALUES ($1, $2, now() + make_interval(secs => $3)) RETURNING id
+    `, [request.get("x-client-user-agent")?.slice(0, 300) ?? null, clientIp(request), sessionSeconds]);
+    await pool.query("DELETE FROM admin_sessions WHERE expires_at <= now() OR last_seen_at < now() - interval '1 day'");
+    const token = await new SignJWT({ sid: session.id, site: viaSite })
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuer(issuer)
+      .setAudience(sessionAudience)
+      .setIssuedAt()
+      .setExpirationTime(`${sessionSeconds}s`)
+      .sign(key);
+    await audit(viaSite ? "login_site" : "login", request);
+    response.cookie(cookieName, token, { ...cookieOptions, maxAge: sessionSeconds * 1000 });
   }
 
   async function findUser(request: Request) {
@@ -199,20 +219,17 @@ export function createAdmin(
         await audit("login_codigo_errado", request);
         throw new HttpError(401, "Código inválido. Confira o aplicativo autenticador e tente de novo.");
       }
-      const { rows: [session] } = await pool.query<{ id: string }>(`
-        INSERT INTO admin_sessions (user_agent, ip, expires_at)
-        VALUES ($1, $2, now() + make_interval(secs => $3)) RETURNING id
-      `, [request.get("x-client-user-agent")?.slice(0, 300) ?? null, ip, sessionSeconds]);
-      await pool.query("DELETE FROM admin_sessions WHERE expires_at <= now() OR last_seen_at < now() - interval '1 day'");
-      const token = await new SignJWT({ sid: session.id })
-        .setProtectedHeader({ alg: "HS256" })
-        .setIssuer(issuer)
-        .setAudience(sessionAudience)
-        .setIssuedAt()
-        .setExpirationTime(`${sessionSeconds}s`)
-        .sign(key);
-      await audit("login", request);
-      response.cookie(cookieName, token, { ...cookieOptions, maxAge: sessionSeconds * 1000 });
+      await openSession(request, response);
+      response.status(200).json({ admin: true });
+    },
+
+    /** Entrada pelo painel do site: troca o bilhete, que ele confere, pela sessão. */
+    async siteStep(request: Request, response: Response) {
+      if (!siteUrl) throw new HttpError(404, "Não encontrado.");
+      const result = await checkSiteTicket(siteUrl, String(parseBody(request.body).ticket ?? ""));
+      if (result === "unavailable") throw new HttpError(424, "O site não respondeu. Abra o Meu Bolso pelo painel de novo.");
+      if (result === "refused") throw new HttpError(401, "Este acesso venceu ou já foi usado. Abra o Meu Bolso pelo painel de novo.");
+      await openSession(request, response, true);
       response.status(200).json({ admin: true });
     },
 
@@ -221,19 +238,23 @@ export function createAdmin(
      * máximo 30 minutos parada. Atualiza o último uso no máximo a cada minuto.
      */
     async session(request: Request) {
-      if (!config) return null;
+      if (!config && !siteUrl) return null;
       const token = request.headers.cookie?.match(/(?:^|;\s*)mb_admin=([\w.-]+)(?:;|$)/)?.[1];
       if (!token) return null;
       let sessionId: string;
+      let viaSite: boolean;
       try {
         const { payload } = await jwtVerify(token, key, {
           algorithms: ["HS256"], issuer, audience: sessionAudience, requiredClaims: ["exp", "sid"],
         });
         if (!isId(payload.sid)) return null;
         sessionId = payload.sid;
+        viaSite = payload.site === true;
       } catch {
         return null;
       }
+      // Uma das entradas foi desligada no ambiente: as sessões abertas por ela não valem mais.
+      if (viaSite ? !siteUrl : !config) return null;
       const { rows: [row] } = await pool.query<{ id: string }>(`
         WITH current AS (
           SELECT id, last_seen_at FROM admin_sessions
@@ -244,16 +265,19 @@ export function createAdmin(
         )
         SELECT id FROM current
       `, [sessionId, idleMinutes]);
-      return row ? { sessionId, email: config.email } : null;
+      return row ? { sessionId, viaSite } : null;
     },
 
-    async logout(request: Request, response: Response, sessionId: string | null) {
-      if (sessionId) {
-        await pool.query("DELETE FROM admin_sessions WHERE id = $1", [sessionId]);
+    /** Quem entrou pelo painel do site volta para ele: returnTo é o endereço. */
+    async logout(request: Request, response: Response) {
+      const session = await this.session(request);
+      if (session) {
+        await pool.query("DELETE FROM admin_sessions WHERE id = $1", [session.sessionId]);
         await audit("logout", request);
       }
       response.cookie(cookieName, "", { ...cookieOptions, maxAge: 0 });
-      response.status(204).end();
+      if (session?.viaSite) response.status(200).json({ returnTo: `${siteUrl}/admin` });
+      else response.status(204).end();
     },
 
     /** Números gerais. Ativa = usada nos últimos 30 dias. */
