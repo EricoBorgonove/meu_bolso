@@ -78,6 +78,7 @@ export const auditActionLabels: Record<string, string> = {
   logout: "Saiu do painel",
   login_senha_errada: "Senha errada no login",
   login_codigo_errado: "Código errado no login",
+  login_site: "Entrada no painel, pelo painel do site",
   ver_conta: "Abriu a conta",
   bloquear: "Bloqueou a conta",
   desbloquear: "Desbloqueou a conta",

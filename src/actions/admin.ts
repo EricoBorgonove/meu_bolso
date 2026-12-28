@@ -28,10 +28,26 @@ export async function adminTotpAction(_prev: FormState, formData: FormData): Pro
   redirect("/admin");
 }
 
+/** Entrada pelo painel do site, com o bilhete que ele criou. */
+export async function adminSiteAction(ticket: string): Promise<{ error: string }> {
+  try {
+    const response = await apiRequest("/v1/admin/login/site", { ticket: String(ticket) });
+    if (!response.ok) {
+      const { error } = await response.json().catch(() => ({})) as { error?: string };
+      return { error: error ?? unavailable };
+    }
+    await forwardSessionCookie(response, adminCookieName);
+  } catch {
+    return { error: unavailable };
+  }
+  redirect("/admin");
+}
+
 export async function adminLogoutAction() {
-  await apiRequest("/v1/admin/logout", {}).catch(() => null);
+  const response = await apiRequest("/v1/admin/logout", {}).catch(() => null);
+  const { returnTo } = response?.status === 200 ? await response.json() as { returnTo?: string } : {};
   await clearAdminCookies();
-  redirect("/auth/login");
+  redirect(returnTo ?? "/auth/login");
 }
 
 /** Ação do painel numa conta; sem sessão de administrador, volta para o login. */
